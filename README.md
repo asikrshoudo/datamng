@@ -25,3 +25,9 @@ GitHub Actions marks its release APKs as GitHub builds. These APKs show GitHub u
 After the signed APK is published by the Release workflow, check Usage Access grant and revocation, network period changes, a History chart tap, per-app details and the Android settings shortcut, dark mode and large text, accessible SD storage, and widget resize/refresh. Try an Android 7 device for the storage API fallback and an Android 8+ device for per-app storage. The workflow bumps the installed version code; no signing changes are needed.
 
 For the adaptive update, also check compact portrait and landscape, split screen, a tablet, a folding emulator, and a resizable desktop window. Use keyboard focus to change the chart day. On a TV emulator or device, start the app from the TV launcher and verify D-pad traversal, scrolling and back without touch, then grant or deny Usage Access if settings are available.
+
+## Play Console bundles
+
+- `main` continues to publish signed APKs. Push to `play` to build a signed `.aab` with the same repository signing secrets and package name. The bundle is attached directly to its GitHub Release, not marked as the latest APK release, and must be uploaded to Play Console manually.
+- Before the first `play` push, set the repository Actions variable `PLAY_FIRST_VERSION_CODE` to the first code Play Console will accept: `1` only if no bundle or APK has ever been uploaded for this package, otherwise the highest code already used plus one. Keep this base fixed for the tag sequence.
+- App versions progress from `1.0.1` through `1.0.10`, then `2.0.1` and so on. GitHub tags use `play-v1.0.1`, `play-v1.0.2`, etc. Each tag increments `versionCode` by one, including at the major-version rollover. Keep the Play tags intact; they drive this sequence.

@@ -1,0 +1,78 @@
+name: Play Bundle
+
+on:
+  push:
+    branches: [play]
+    paths-ignore:
+      - '**.md'
+      - 'LICENSE'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: play-release
+  cancel-in-progress: false
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Select next Play version
+        id: version
+        env:
+          PLAY_FIRST_VERSION_CODE: ${{ vars.PLAY_FIRST_VERSION_CODE }}
+        run: git tag --list 'play-v*' | python3 .github/scripts/play_version.py
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+
+      - name: Build signed Android App Bundle
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEYSTORE_PATH: ${{ runner.temp }}/release.jks
+          PLAY_VERSION_NAME: ${{ steps.version.outputs.name }}
+          PLAY_VERSION_CODE: ${{ steps.version.outputs.code }}
+        run: |
+          for v in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [ -z "${!v}" ]; then
+              echo "::error::Missing signing secret $v"
+              exit 1
+            fi
+          done
+          umask 077
+          trap 'rm -f "$KEYSTORE_PATH"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          unset KEYSTORE_BASE64
+          gradle :app:bundleRelease -PdistributionChannel=play \
+            "-PappVersionName=$PLAY_VERSION_NAME" "-PappVersionCode=$PLAY_VERSION_CODE" \
+            --no-daemon --stacktrace
+
+      - name: Verify and publish signed AAB
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+          PLAY_VERSION_CODE: ${{ steps.version.outputs.code }}
+        run: |
+          bundle=app/build/outputs/bundle/release/app-release.aab
+          keytool -printcert -rfc -jarfile "$bundle" | grep -F -- '-----BEGIN CERTIFICATE-----' >/dev/null
+          jarsigner -verify "$bundle"
+          asset="DataManager-$TAG.aab"
+          cp "$bundle" "$asset"
+          gh release create "$TAG" "$asset" --target "$GITHUB_SHA" --latest=false \
+            --title "Data Manager $TAG" \
+            --notes "Signed Android App Bundle for manual Play Console upload (versionCode $PLAY_VERSION_CODE)."
