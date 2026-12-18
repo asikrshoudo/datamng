@@ -104,6 +104,7 @@
     <string name="update_connection_error">Could not connect to GitHub. Check your internet connection or app network restrictions.</string>
     <string name="update_rate_limited">GitHub is temporarily limiting update checks. Try again later.</string>
     <string name="update_service_error">GitHub release information is unavailable right now.</string>
+    <string name="open_latest_release">Open latest release on GitHub</string>
     <string name="share_usage">Share usage summary</string>
     <string name="usage_share_line">%1$s: %2$s</string>
 </resources>

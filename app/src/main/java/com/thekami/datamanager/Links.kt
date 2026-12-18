@@ -13,6 +13,7 @@ object Links {
     const val FACEBOOK = ""
     const val DONATE = ""
     const val GITHUB = "https://github.com/asikrshoudo/datamng"
+    const val GITHUB_LATEST_RELEASE = "$GITHUB/releases/latest"
 }
 
 fun Context.openLink(url: String) {

@@ -89,7 +89,7 @@ fun SettingsScreen(onBack: () -> Unit) {
             SectionHeader("Updates")
             ListItem(
                 colors = settingsColors(),
-                leadingContent = { Icon(painterResource(R.drawable.ic_launcher), null) },
+                leadingContent = { Icon(painterResource(R.drawable.ic_launcher), null, tint = androidx.compose.ui.graphics.Color.Unspecified) },
                 headlineContent = { Text("Version") },
                 supportingContent = { Text(UpdateChecker.currentVersionName(context)) }
             )
@@ -133,6 +133,12 @@ fun SettingsScreen(onBack: () -> Unit) {
                         supportingContent = { Text("Opens the GitHub release page") }
                     )
                 }
+                if (!checking && response is UpdateResult.Failed) ListItem(
+                    colors = settingsColors(),
+                    leadingContent = { Icon(painterResource(R.drawable.ic_link), null) },
+                    modifier = Modifier.clickable { context.openLink(Links.GITHUB_LATEST_RELEASE) },
+                    headlineContent = { Text(stringResource(R.string.open_latest_release)) }
+                )
             }
             }
 

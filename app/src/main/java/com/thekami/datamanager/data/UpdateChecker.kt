@@ -2,8 +2,7 @@ package com.thekami.datamanager.data
 
 import android.content.Context
 import android.os.Build
-import org.json.JSONObject
-import org.json.JSONException
+import com.thekami.datamanager.Links
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
@@ -17,8 +16,7 @@ sealed interface UpdateResult {
 }
 
 object UpdateChecker {
-    private const val LATEST_URL =
-        "https://api.github.com/repos/asikrshoudo/datamng/releases/latest"
+    private val releaseTag = Regex("v[0-9]+\\.[0-9]+\\.[0-9]+")
 
     fun currentVersionName(context: Context): String =
         context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: ""
@@ -37,23 +35,28 @@ object UpdateChecker {
     fun checkGitHub(context: Context): UpdateResult {
         var conn: HttpURLConnection? = null
         return try {
-            conn = URL(LATEST_URL).openConnection() as HttpURLConnection
+            val latest = URL(Links.GITHUB_LATEST_RELEASE)
+            conn = latest.openConnection() as HttpURLConnection
             conn.connectTimeout = 8000
             conn.readTimeout = 8000
-            conn.setRequestProperty("Accept", "application/vnd.github+json")
+            // The public latest-release link redirects directly to the versioned release page.
+            conn.instanceFollowRedirects = false
             conn.setRequestProperty("User-Agent", "TheKami-DataManager")
             when (conn.responseCode) {
-                HttpURLConnection.HTTP_OK -> Unit
+                301, 302, 303, 307, 308 -> Unit
                 429 -> return UpdateResult.Failed.RATE_LIMITED
-                403 -> return if (conn.getHeaderField("X-RateLimit-Remaining") == "0" ||
-                    conn.getHeaderField("Retry-After") != null) UpdateResult.Failed.RATE_LIMITED
-                    else UpdateResult.Failed.UNAVAILABLE
+                403 -> return if (conn.getHeaderField("Retry-After") != null) {
+                    UpdateResult.Failed.RATE_LIMITED
+                } else UpdateResult.Failed.UNAVAILABLE
                 else -> return UpdateResult.Failed.UNAVAILABLE
             }
 
-            val json = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
-            val tag = json.getString("tag_name")
-            val url = json.getString("html_url")
+            val location = conn.getHeaderField("Location") ?: return UpdateResult.Failed.UNAVAILABLE
+            val prefix = "${Links.GITHUB}/releases/tag/"
+            val url = runCatching { URL(latest, location).toExternalForm() }.getOrNull()
+                ?: return UpdateResult.Failed.UNAVAILABLE
+            val tag = url.removePrefix(prefix)
+            if (!releaseTag.matches(tag)) return UpdateResult.Failed.UNAVAILABLE
             // Tags look like v0.1.7 and the last number is the versionCode.
             val remoteCode = tag.substringAfterLast('.').toLongOrNull()
                 ?: return UpdateResult.Failed.UNAVAILABLE
@@ -67,8 +70,6 @@ object UpdateChecker {
             UpdateResult.Failed.CONNECTION
         } catch (_: SecurityException) {
             UpdateResult.Failed.CONNECTION
-        } catch (_: JSONException) {
-            UpdateResult.Failed.UNAVAILABLE
         } finally {
             conn?.disconnect()
         }
