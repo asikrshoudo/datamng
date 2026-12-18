@@ -1,9 +1,6 @@
 package com.thekami.datamanager.ui.home
 
 import android.Manifest
-import android.content.Intent
-import android.provider.Settings
-import android.text.format.Formatter
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -20,7 +17,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -28,14 +25,15 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,12 +42,20 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.thekami.datamanager.R
+import com.thekami.datamanager.data.AppUsage
+import com.thekami.datamanager.data.AppUsageRepository
 import com.thekami.datamanager.data.Capabilities
 import com.thekami.datamanager.data.NetStatsRepository
 import com.thekami.datamanager.data.NetworkUsage
 import com.thekami.datamanager.data.UpdateInfo
 import com.thekami.datamanager.data.UsagePeriod
 import com.thekami.datamanager.openLink
+import com.thekami.datamanager.ui.StateCard
+import com.thekami.datamanager.ui.UsageAccessCard
+import com.thekami.datamanager.ui.UsageRows
+import com.thekami.datamanager.ui.apps.AppIcon
+import com.thekami.datamanager.ui.formatUsage
+import com.thekami.datamanager.ui.label
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -64,7 +70,10 @@ private sealed interface HomeState {
 fun HomeScreen(
     refreshKey: Int,
     update: UpdateInfo?,
-    onOpenSettings: () -> Unit
+    period: UsagePeriod,
+    onPeriodSelected: (UsagePeriod) -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenApp: (Int) -> Unit
 ) {
     val context = LocalContext.current
     val capabilities = remember { Capabilities(context) }
@@ -75,7 +84,6 @@ fun HomeScreen(
         ActivityResultContracts.RequestPermission()
     ) { permissionTick++ }
 
-    var period by rememberSaveable { mutableStateOf(UsagePeriod.TODAY) }
     var state by remember(period) { mutableStateOf<HomeState>(HomeState.Loading) }
 
     LaunchedEffect(period, refreshKey, permissionTick) {
@@ -114,37 +122,20 @@ fun HomeScreen(
             }
 
             if (state != HomeState.NeedsAccess) {
-                PeriodPicker(period, onPeriodSelected = { period = it })
+                PeriodPicker(period, onPeriodSelected)
                 Spacer(Modifier.height(8.dp))
             }
 
             when (val s = state) {
-                HomeState.Loading -> Column(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) { CircularProgressIndicator() }
-
-                HomeState.NeedsAccess -> Column(Modifier.padding(vertical = 24.dp)) {
-                    Text(
-                        stringResource(R.string.usage_access_title),
-                        style = MaterialTheme.typography.headlineSmall
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        stringResource(R.string.usage_access_explanation),
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    Spacer(Modifier.height(24.dp))
-                    Button(onClick = {
-                        context.startActivity(
-                            Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
-                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        )
-                    }) { Text(stringResource(R.string.open_settings)) }
-                }
+                HomeState.Loading -> LinearProgressIndicator(Modifier.fillMaxWidth())
+                HomeState.NeedsAccess -> UsageAccessCard()
 
                 is HomeState.Ready -> {
-                    UsageSummary(s.usage)
+                    if (s.usage.reported == null) {
+                        StateCard(stringResource(R.string.no_usage_title), stringResource(R.string.no_device_usage),
+                            stringResource(R.string.retry)) { permissionTick++ }
+                    } else UsageSummary(s.usage, period)
+                    TopApp(period, refreshKey, repository, onOpenApp)
                     if (s.usage.mobile == null && capabilities.needsPhoneStateForMobile &&
                         !capabilities.hasPhoneState()
                     ) {
@@ -160,25 +151,49 @@ fun HomeScreen(
 }
 
 @Composable
-private fun PeriodPicker(selected: UsagePeriod, onPeriodSelected: (UsagePeriod) -> Unit) {
+private fun TopApp(period: UsagePeriod, refreshKey: Int, repository: NetStatsRepository, onOpenApp: (Int) -> Unit) {
+    val context = LocalContext.current.applicationContext
+    val appRepository = remember(context, repository) { AppUsageRepository(context, repository) }
+    val entry by produceState<AppUsage?>(null, period, refreshKey) {
+        value = null
+        value = withContext(Dispatchers.IO) {
+            appRepository.usage(period)?.maxByOrNull { it.usage.reported?.total ?: 0L }
+                ?.takeIf { (it.usage.reported?.total ?: 0L) > 0L }
+        }
+    }
+    val app = entry ?: return
+    Spacer(Modifier.height(16.dp))
+    Text(stringResource(R.string.top_visible_app), style = MaterialTheme.typography.titleLarge)
+    Spacer(Modifier.height(8.dp))
+    Card(Modifier.fillMaxWidth()) {
+        Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            AppIcon(app.apps.first())
+            Column(Modifier.weight(1f)) {
+                Text(app.label, style = MaterialTheme.typography.titleMedium)
+                Text(formatUsage(app.usage.reported?.total), style = MaterialTheme.typography.bodyMedium)
+                if (!app.usage.isComplete) Text(stringResource(R.string.usage_reported), style = MaterialTheme.typography.labelSmall)
+            }
+            TextButton(onClick = { onOpenApp(app.uid) }) { Text(stringResource(R.string.app_view)) }
+        }
+    }
+}
+
+@Composable
+internal fun PeriodPicker(selected: UsagePeriod, onPeriodSelected: (UsagePeriod) -> Unit) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         UsagePeriod.entries.forEach { period ->
-            val label = when (period) {
-                UsagePeriod.TODAY -> R.string.usage_today
-                UsagePeriod.YESTERDAY -> R.string.usage_yesterday
-                UsagePeriod.LAST_SEVEN_DAYS -> R.string.usage_last_seven_days
-            }
             FilterChip(
                 selected = period == selected,
                 onClick = { onPeriodSelected(period) },
-                label = { Text(stringResource(label)) }
+                label = { Text(stringResource(period.label)) }
             )
         }
     }
 }
 
 @Composable
-private fun UsageSummary(usage: NetworkUsage) {
+private fun UsageSummary(usage: NetworkUsage, period: UsagePeriod) {
     val reported = usage.reported
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -186,24 +201,32 @@ private fun UsageSummary(usage: NetworkUsage) {
             containerColor = MaterialTheme.colorScheme.primaryContainer
         )
     ) {
-        Column(Modifier.padding(24.dp)) {
+        Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(stringResource(period.label), style = MaterialTheme.typography.labelLarge)
             val title = if (usage.isComplete) R.string.usage_total else R.string.usage_reported
-            Text(stringResource(title), style = MaterialTheme.typography.labelLarge)
-            Text(formatUsage(reported?.total), style = MaterialTheme.typography.displaySmall)
+            Text(formatUsage(reported?.total), style = MaterialTheme.typography.displayMedium)
+            Text(stringResource(title), style = MaterialTheme.typography.bodyMedium)
+            val wifi = usage.wifi?.total
+            val mobile = usage.mobile?.total
+            if (wifi != null && mobile != null && wifi + mobile > 0L) {
+                val share = (wifi.toDouble() / (wifi + mobile)).toFloat()
+                LinearProgressIndicator(
+                    progress = { share },
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    trackColor = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.2f)
+                )
+                val percent = java.text.NumberFormat.getPercentInstance().format(share.toDouble())
+                Text(stringResource(R.string.wifi_share, percent), style = MaterialTheme.typography.labelMedium)
+            }
         }
     }
     Spacer(Modifier.height(16.dp))
+    Text(stringResource(R.string.usage_breakdown), style = MaterialTheme.typography.titleLarge)
+    Spacer(Modifier.height(8.dp))
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
-            val mobileLabel = if (usage.mobileIsDefaultSubscriptionOnly && usage.mobile != null) {
-                R.string.usage_mobile_default
-            } else {
-                R.string.usage_mobile
-            }
-            StatRow(stringResource(R.string.usage_wifi), formatUsage(usage.wifi?.total))
-            StatRow(stringResource(mobileLabel), formatUsage(usage.mobile?.total))
-            StatRow(stringResource(R.string.usage_download), formatUsage(reported?.download))
-            StatRow(stringResource(R.string.usage_upload), formatUsage(reported?.upload))
+            UsageRows(usage)
         }
     }
     if (reported != null && !usage.isComplete) {
@@ -239,25 +262,4 @@ private fun UpdateCard(update: UpdateInfo, onDownload: () -> Unit) {
             Button(onClick = onDownload) { Text(stringResource(R.string.update_download)) }
         }
     }
-}
-
-@Composable
-private fun StatRow(label: String, value: String) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-        Text(value, style = MaterialTheme.typography.titleMedium)
-    }
-}
-
-@Composable
-private fun formatUsage(bytes: Long?): String = if (bytes == null) {
-    stringResource(R.string.usage_unavailable)
-} else {
-    Formatter.formatFileSize(LocalContext.current, bytes)
 }

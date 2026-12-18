@@ -1,0 +1,141 @@
+package com.thekami.datamanager.ui.history
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Card
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.thekami.datamanager.R
+import com.thekami.datamanager.data.Capabilities
+import com.thekami.datamanager.data.NetStatsRepository
+import com.thekami.datamanager.data.NetworkUsage
+import com.thekami.datamanager.data.dailyRanges
+import com.thekami.datamanager.ui.StateCard
+import com.thekami.datamanager.ui.StatRow
+import com.thekami.datamanager.ui.UsageAccessCard
+import com.thekami.datamanager.ui.formatUsage
+import com.thekami.datamanager.ui.charts.UsagePoint
+import com.thekami.datamanager.ui.charts.UsageTrend
+import java.text.DateFormat
+import java.util.Date
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
+
+private data class Day(val start: Long, val usage: NetworkUsage)
+
+private enum class Network(val label: Int) {
+    ALL(R.string.usage_reported), WIFI(R.string.usage_wifi), MOBILE(R.string.usage_mobile);
+
+    fun bytes(usage: NetworkUsage): Long? = when (this) {
+        ALL -> usage.reported?.total
+        WIFI -> usage.wifi?.total
+        MOBILE -> usage.mobile?.total
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun HistoryScreen(refreshKey: Int) {
+    val context = LocalContext.current.applicationContext
+    val capabilities = remember(context) { Capabilities(context) }
+    val stats = remember(context) { NetStatsRepository(context, capabilities) }
+    var days by rememberSaveable { mutableIntStateOf(7) }
+    var retry by remember { mutableIntStateOf(0) }
+    var network by rememberSaveable { mutableStateOf(Network.ALL) }
+    val allowed = remember(refreshKey, retry) { capabilities.hasUsageAccess() }
+    val history by produceState<List<Day>?>(null, Triple(days, refreshKey, retry)) {
+        value = null
+        if (allowed) value = withContext(Dispatchers.IO) {
+            dailyRanges(days, System.currentTimeMillis()).map { range ->
+                ensureActive()
+                Day(range.start, stats.usage(range))
+            }
+        }
+    }
+    val records = history
+    val dateFormat = remember { DateFormat.getDateInstance(DateFormat.MEDIUM) }
+    Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.nav_history)) }) }) { padding ->
+        LazyColumn(
+            Modifier.fillMaxSize().padding(padding),
+            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            if (!allowed) item { UsageAccessCard() } else {
+                item {
+                    Text(stringResource(R.string.history_daily), style = MaterialTheme.typography.titleLarge)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(days == 7, { days = 7 }, { Text(stringResource(R.string.usage_last_seven_days)) })
+                        FilterChip(days == 30, { days = 30 }, { Text(stringResource(R.string.usage_last_thirty_days)) })
+                    }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Network.entries.forEach { choice ->
+                            FilterChip(network == choice, { network = choice }, { Text(stringResource(choice.label)) })
+                        }
+                    }
+                    Text(stringResource(R.string.history_granularity), style = MaterialTheme.typography.bodySmall)
+                    if (capabilities.needsPhoneStateForMobile && network != Network.WIFI) {
+                        Text(stringResource(R.string.history_default_sim), style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+                when {
+                    records == null -> item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+                    records.none { network.bytes(it.usage) != null } -> item {
+                        StateCard(stringResource(R.string.no_usage_title), stringResource(R.string.history_no_records),
+                            stringResource(R.string.retry)) { retry++ }
+                    }
+                    else -> {
+                        item {
+                            UsageTrend(
+                                records.map { UsagePoint(dateFormat.format(Date(it.start)), network.bytes(it.usage)) },
+                                stringResource(network.label)
+                            )
+                        }
+                        val peak = records.mapNotNull { network.bytes(it.usage) }.maxOrNull()?.coerceAtLeast(1L) ?: 1L
+                        items(records.asReversed(), key = { it.start }) { day ->
+                            val bytes = network.bytes(day.usage)
+                            Card(Modifier.fillMaxWidth()) {
+                                Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                                    StatRow(dateFormat.format(Date(day.start)), formatUsage(bytes))
+                                    if (bytes != null) {
+                                        LinearProgressIndicator(
+                                            progress = { (bytes.toDouble() / peak).toFloat() },
+                                            modifier = Modifier.fillMaxWidth()
+                                        )
+                                        if (network == Network.ALL && !day.usage.isComplete) {
+                                            Text(stringResource(R.string.usage_reported), style = MaterialTheme.typography.labelSmall)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

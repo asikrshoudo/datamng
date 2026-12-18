@@ -1,0 +1,237 @@
+package com.thekami.datamanager.ui.storage
+
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Card
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.thekami.datamanager.R
+import com.thekami.datamanager.data.AppSpace
+import com.thekami.datamanager.data.Capabilities
+import com.thekami.datamanager.data.SharedMedia
+import com.thekami.datamanager.data.StorageRepository
+import com.thekami.datamanager.data.VolumeSpace
+import com.thekami.datamanager.ui.StateCard
+import com.thekami.datamanager.ui.StatRow
+import com.thekami.datamanager.ui.UsageAccessCard
+import com.thekami.datamanager.ui.apps.AppIcon
+import com.thekami.datamanager.ui.charts.StorageRing
+import com.thekami.datamanager.ui.formatUsage
+import java.text.NumberFormat
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+private data class Spaces(val internal: VolumeSpace?, val removable: List<VolumeSpace>, val media: SharedMedia?)
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun StorageScreen(refreshKey: Int, appsOpen: Boolean, setAppsOpen: (Boolean) -> Unit, selected: String?, select: (String?) -> Unit) {
+    val context = LocalContext.current.applicationContext
+    val repository = remember(context) { StorageRepository(context) }
+    val capabilities = remember(context) { Capabilities(context) }
+    var retry by remember { mutableIntStateOf(0) }
+    val allowed = remember(refreshKey, retry) { capabilities.hasUsageAccess() }
+    var query by rememberSaveable { mutableStateOf("") }
+    var measuredOnly by rememberSaveable { mutableStateOf(false) }
+    val spaces by produceState<Spaces?>(null, refreshKey, retry) {
+        value = withContext(Dispatchers.IO) {
+            Spaces(repository.internalSpace(), repository.removableSpace(),
+                if (Build.VERSION.SDK_INT >= 26 && allowed) repository.sharedMedia() else null)
+        }
+    }
+    val apps by produceState<List<AppSpace>?>(null, appsOpen, refreshKey, retry) {
+        value = null
+        if (appsOpen && Build.VERSION.SDK_INT >= 26 && allowed) {
+            value = withContext(Dispatchers.IO) { repository.appSpace() }
+        }
+    }
+    val title = when {
+        selected != null -> R.string.app_details
+        appsOpen -> R.string.storage_apps
+        else -> R.string.nav_storage
+    }
+    Scaffold(topBar = {
+        TopAppBar(title = { Text(stringResource(title)) }, navigationIcon = {
+            if (appsOpen) IconButton(onClick = { if (selected != null) select(null) else setAppsOpen(false) }) {
+                Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.back))
+            }
+        })
+    }) { padding ->
+        LazyColumn(
+            Modifier.fillMaxSize().padding(padding),
+            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            if (appsOpen) {
+                val measured = apps
+                when {
+                    Build.VERSION.SDK_INT < 26 -> item {
+                        StateCard(stringResource(R.string.storage_apps), stringResource(R.string.storage_android_eight))
+                    }
+                    !allowed -> item { UsageAccessCard() }
+                    measured == null -> item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+                    measured.isEmpty() -> item {
+                        StateCard(stringResource(R.string.no_app_found), stringResource(R.string.app_visibility_note))
+                    }
+                    selected != null -> item {
+                        val app = measured.find { it.key == selected }
+                        if (app == null) StateCard(stringResource(R.string.no_app_found), stringResource(R.string.app_visibility_note))
+                        else AppSpaceDetails(app)
+                    }
+                    else -> {
+                        item {
+                            OutlinedTextField(value = query, onValueChange = { query = it },
+                                label = { Text(stringResource(R.string.search_apps)) }, singleLine = true,
+                                modifier = Modifier.fillMaxWidth())
+                            FilterChip(measuredOnly, { measuredOnly = !measuredOnly },
+                                label = { Text(stringResource(R.string.storage_measured_only)) })
+                            Text(stringResource(R.string.storage_rank_note), style = MaterialTheme.typography.bodySmall)
+                            if (measured.none { it.total != null }) {
+                                TextButton(onClick = { retry++ }) { Text(stringResource(R.string.retry)) }
+                            }
+                        }
+                        val search = query.trim()
+                        val filtered = measured.filter { entry ->
+                            (!measuredOnly || entry.total != null) &&
+                                (entry.label.contains(search, ignoreCase = true) ||
+                                    entry.apps.any { it.info.packageName.contains(search, ignoreCase = true) })
+                        }
+                        if (filtered.isEmpty()) item { Text(stringResource(R.string.no_app_found)) }
+                        items(filtered, key = { it.key }) { entry ->
+                            Card(onClick = { select(entry.key) }) {
+                                ListItem(headlineContent = { Text(entry.label) },
+                                    leadingContent = { AppIcon(entry.apps.first()) },
+                                    trailingContent = { Text(formatUsage(entry.total)) })
+                            }
+                        }
+                    }
+                }
+            } else {
+                val snapshot = spaces
+                if (snapshot == null) item { LinearProgressIndicator(Modifier.fillMaxWidth()) } else {
+                    item {
+                        val volume = snapshot.internal
+                        if (volume != null) VolumeCard(volume, stringResource(R.string.storage_internal))
+                        else StateCard(stringResource(R.string.storage_internal), stringResource(R.string.usage_unavailable),
+                            stringResource(R.string.retry)) { retry++ }
+                    }
+                    if (snapshot.removable.isEmpty()) item {
+                        StateCard(stringResource(R.string.storage_removable), stringResource(R.string.storage_no_removable))
+                    } else items(snapshot.removable) { removable ->
+                        VolumeCard(removable, removable.name ?: stringResource(R.string.storage_removable))
+                    }
+                }
+                item {
+                    StateCard(stringResource(R.string.storage_apps), stringResource(R.string.storage_apps_note),
+                        stringResource(R.string.storage_open_apps)) { setAppsOpen(true) }
+                }
+                if (snapshot != null) item { MediaCard(snapshot.media) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun VolumeCard(volume: VolumeSpace, title: String) {
+    val fraction = (volume.used.toDouble() / volume.total).toFloat()
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(20.dp)) {
+            Text(title, style = MaterialTheme.typography.titleLarge)
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                StorageRing(fraction, NumberFormat.getPercentInstance().format(fraction.toDouble()),
+                    stringResource(R.string.storage_used))
+            }
+            StatRow(stringResource(R.string.storage_available), formatUsage(volume.available))
+            StatRow(stringResource(R.string.storage_used), formatUsage(volume.used))
+            StatRow(stringResource(R.string.storage_capacity), formatUsage(volume.total))
+            if (volume.name == null) Text(stringResource(R.string.storage_partition_note), style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+@Composable
+private fun MediaCard(media: SharedMedia?) {
+    var selectedIndex by rememberSaveable { mutableIntStateOf(0) }
+    val labels = listOf(R.string.storage_images, R.string.storage_videos, R.string.storage_audio)
+    val quantities = listOf(media?.images, media?.videos, media?.audio)
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(20.dp)) {
+            Text(stringResource(R.string.storage_categories), style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.storage_category_note), style = MaterialTheme.typography.bodySmall)
+            val subtotal = quantities.filterNotNull().sum()
+            if (subtotal > 0L) {
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    StorageRing(((quantities[selectedIndex] ?: 0L).toDouble() / subtotal).toFloat(),
+                        formatUsage(quantities[selectedIndex]), stringResource(labels[selectedIndex]))
+                }
+            }
+            labels.forEachIndexed { index, label ->
+                if (subtotal > 0L) {
+                    TextButton(onClick = { selectedIndex = index }) { StatRow(stringResource(label), formatUsage(quantities[index])) }
+                } else StatRow(stringResource(label), formatUsage(quantities[index]))
+            }
+            StatRow(stringResource(R.string.storage_documents), formatUsage(null))
+            StatRow(stringResource(R.string.storage_downloads), formatUsage(null))
+            StatRow(stringResource(R.string.storage_other), formatUsage(null))
+        }
+    }
+}
+
+@Composable
+private fun AppSpaceDetails(app: AppSpace) {
+    val context = LocalContext.current
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(20.dp)) {
+            AppIcon(app.apps.first())
+            Text(app.label, style = MaterialTheme.typography.titleLarge)
+            Text(formatUsage(app.total), style = MaterialTheme.typography.headlineMedium)
+            StatRow(stringResource(R.string.storage_code), formatUsage(app.code))
+            StatRow(stringResource(R.string.storage_data), formatUsage(app.data))
+            StatRow(stringResource(R.string.storage_cache), formatUsage(app.cache))
+            Text(stringResource(R.string.storage_cache_note), style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(R.string.shared_uid_note), style = MaterialTheme.typography.bodySmall)
+            app.apps.forEach { entry ->
+                TextButton(onClick = {
+                    val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", entry.info.packageName, null))
+                    if (runCatching { context.startActivity(intent) }.isFailure) {
+                        android.widget.Toast.makeText(context, R.string.usage_unavailable, android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                }) { Text(stringResource(R.string.storage_app_settings, entry.label)) }
+            }
+        }
+    }
+}

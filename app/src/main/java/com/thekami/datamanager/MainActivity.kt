@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import com.thekami.datamanager.ui.AppRoot
 import com.thekami.datamanager.ui.theme.DataManagerTheme
+import com.thekami.datamanager.widget.UsageWidget
 
 class MainActivity : ComponentActivity() {
 
@@ -27,5 +28,6 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         resumeTick++
+        UsageWidget.requestUpdate(this)
     }
 }
