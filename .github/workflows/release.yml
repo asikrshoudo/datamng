@@ -3,10 +3,6 @@ name: Release
 on:
   push:
     branches: [main]
-    paths-ignore:
-      - '**.md'
-      - 'LICENSE'
-      - 'version.properties'
 
 permissions:
   contents: write
