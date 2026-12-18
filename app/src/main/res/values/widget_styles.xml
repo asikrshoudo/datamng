@@ -1,0 +1,42 @@
+<resources>
+    <style name="WidgetPanel">
+        <item name="android:layout_width">match_parent</item><item name="android:layout_height">match_parent</item>
+        <item name="android:background">@drawable/widget_surface</item><item name="android:orientation">vertical</item>
+    </style>
+    <style name="WidgetRow">
+        <item name="android:layout_width">match_parent</item><item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">horizontal</item><item name="android:gravity">center_vertical</item>
+    </style>
+    <style name="WidgetLabel">
+        <item name="android:layout_width">match_parent</item><item name="android:layout_height">wrap_content</item>
+        <item name="android:fontFamily">sans-serif-medium</item><item name="android:textSize">11sp</item>
+        <item name="android:textColor">@color/widget_muted</item><item name="android:includeFontPadding">false</item>
+        <item name="android:maxLines">1</item><item name="android:ellipsize">end</item>
+    </style>
+    <style name="WidgetValue" parent="WidgetLabel">
+        <item name="android:textSize">21sp</item><item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">@color/widget_ink</item>
+    </style>
+    <style name="WidgetNetworkChip">
+        <item name="android:layout_width">0dp</item><item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item><item name="android:orientation">vertical</item>
+        <item name="android:paddingStart">8dp</item><item name="android:paddingEnd">8dp</item>
+        <item name="android:paddingTop">4dp</item><item name="android:paddingBottom">4dp</item>
+    </style>
+    <style name="WidgetStorageIcon">
+        <item name="android:layout_width">20dp</item><item name="android:layout_height">20dp</item>
+        <item name="android:layout_marginEnd">8dp</item><item name="android:importantForAccessibility">no</item>
+    </style>
+    <style name="WidgetStorageText">
+        <item name="android:layout_width">0dp</item><item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item><item name="android:orientation">vertical</item>
+    </style>
+    <style name="WidgetRing">
+        <item name="android:layout_width">34dp</item><item name="android:layout_height">34dp</item>
+    </style>
+    <style name="WidgetRingPercent" parent="WidgetLabel">
+        <item name="android:layout_width">match_parent</item><item name="android:layout_height">match_parent</item>
+        <item name="android:gravity">center</item><item name="android:textSize">8sp</item>
+        <item name="android:textColor">@color/widget_ink</item>
+    </style>
+</resources>

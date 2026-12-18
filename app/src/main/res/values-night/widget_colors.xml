@@ -1,4 +1,9 @@
 <resources>
-    <color name="widget_paper">#223544</color>
-    <color name="widget_ink">#DFECF7</color>
+    <color name="widget_paper">#182729</color>
+    <color name="widget_ink">#E3F0F0</color>
+    <color name="widget_muted">#B3C8CB</color>
+    <color name="widget_wifi_surface">#244043</color>
+    <color name="widget_wifi_ink">#A9E1E5</color>
+    <color name="widget_mobile_surface">#3B304C</color>
+    <color name="widget_mobile_ink">#DECBFF</color>
 </resources>

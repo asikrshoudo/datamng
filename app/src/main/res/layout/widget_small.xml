@@ -1,0 +1,14 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root" style="@style/WidgetPanel"
+    android:paddingStart="9dp" android:paddingEnd="9dp" android:paddingTop="4dp" android:paddingBottom="4dp"
+    android:gravity="center_vertical">
+    <LinearLayout style="@style/WidgetRow">
+        <ImageView android:layout_width="24dp" android:layout_height="24dp"
+            android:src="@drawable/ic_launcher" android:contentDescription="@string/app_name" />
+        <FrameLayout android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
+        <include layout="@layout/widget_refresh" />
+    </LinearLayout>
+    <TextView android:id="@+id/widget_total" style="@style/WidgetValue"
+        android:textSize="22sp" android:text="@string/widget_no_value" />
+    <TextView android:id="@+id/widget_label" style="@style/WidgetLabel" android:text="@string/usage_today" />
+</LinearLayout>

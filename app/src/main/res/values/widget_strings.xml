@@ -1,0 +1,19 @@
+<resources>
+    <string name="widget_no_value">—</string>
+    <string name="widget_today_partial">Today · partial</string>
+    <string name="widget_refresh">Refresh Data Manager</string>
+    <string name="widget_refreshing">Refreshing Data Manager</string>
+    <string name="widget_updated">Updated %1$s</string>
+    <string name="widget_history_unavailable">History unavailable</string>
+    <plurals name="widget_history_description">
+        <item quantity="one">Seven-day usage chart, %d day measured</item>
+        <item quantity="other">Seven-day usage chart, %d days measured</item>
+    </plurals>
+    <string name="widget_sd_card">SD card</string>
+    <string name="widget_used_percent">%1$s used</string>
+    <string name="widget_settings_title">Large Widget Customization</string>
+    <string name="widget_settings_chart">Show Last 7 Days Chart</string>
+    <string name="widget_settings_storage">Show Storage Section</string>
+    <string name="widget_settings_internal">Show Internal Storage</string>
+    <string name="widget_settings_sd">Show SD Card</string>
+</resources>

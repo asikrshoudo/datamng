@@ -1,6 +1,7 @@
 package com.thekami.datamanager.ui.settings
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxSize
@@ -30,15 +31,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.thekami.datamanager.Links
 import com.thekami.datamanager.R
 import com.thekami.datamanager.data.Distribution
+import com.thekami.datamanager.data.StorageRepository
 import com.thekami.datamanager.data.UpdateChecker
 import com.thekami.datamanager.data.UpdateResult
 import com.thekami.datamanager.openLink
@@ -48,13 +52,14 @@ import com.thekami.datamanager.ui.theme.AppFont
 import com.thekami.datamanager.ui.theme.AppTheme
 import com.thekami.datamanager.ui.theme.LocalAppearance
 import com.thekami.datamanager.ui.theme.LocalChangeAppearance
+import com.thekami.datamanager.widget.WidgetPreferences
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(playUpdate: Boolean?, onBack: () -> Unit) {
+fun SettingsScreen(refreshKey: Int, playUpdate: Boolean?, onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val distribution = remember(context) { Distribution.detect(context) }
@@ -107,6 +112,7 @@ fun SettingsScreen(playUpdate: Boolean?, onBack: () -> Unit) {
                     supportingContent = { Text(stringResource(R.string.nav_floating_note)) },
                     trailingContent = { Switch(appearance.floatingNav, { changeAppearance(appearance.copy(floatingNav = it)) }) })
             }
+            LargeWidgetSettings(refreshKey)
             Card(Modifier.fillMaxWidth()) {
             SectionHeader("Updates")
             ListItem(
@@ -220,6 +226,42 @@ fun SettingsScreen(playUpdate: Boolean?, onBack: () -> Unit) {
             }
         }
     }
+}
+
+@Composable
+private fun LargeWidgetSettings(refreshKey: Int) {
+    val context = LocalContext.current.applicationContext
+    var preferences by remember(context) { mutableStateOf(WidgetPreferences.load(context)) }
+    val sdAvailable by produceState(false, context, refreshKey) {
+        value = withContext(Dispatchers.IO) {
+            runCatching { StorageRepository(context).removableSpace().isNotEmpty() }.getOrDefault(false)
+        }
+    }
+    fun update(next: WidgetPreferences) {
+        preferences = next
+        next.save(context)
+    }
+    Card(Modifier.fillMaxWidth()) {
+        SectionHeader(stringResource(R.string.widget_settings_title))
+        WidgetToggle(R.string.widget_settings_chart, preferences.chart) { update(preferences.copy(chart = it)) }
+        WidgetToggle(R.string.widget_settings_storage, preferences.storage) { update(preferences.copy(storage = it)) }
+        WidgetToggle(R.string.widget_settings_internal, preferences.internal, preferences.storage) {
+            update(preferences.copy(internal = it))
+        }
+        if (sdAvailable) WidgetToggle(R.string.widget_settings_sd, preferences.sd, preferences.storage) {
+            update(preferences.copy(sd = it))
+        }
+    }
+}
+
+@Composable
+private fun WidgetToggle(label: Int, checked: Boolean, enabled: Boolean = true, onToggle: (Boolean) -> Unit) {
+    ListItem(
+        modifier = Modifier.toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onToggle),
+        colors = settingsColors(),
+        headlineContent = { Text(stringResource(label)) },
+        trailingContent = { Switch(checked = checked, onCheckedChange = null, enabled = enabled) }
+    )
 }
 
 @Composable

@@ -1,0 +1,7 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root" style="@style/WidgetPanel"
+    android:gravity="center_vertical" android:paddingStart="10dp" android:paddingEnd="10dp"
+    android:paddingTop="6dp" android:paddingBottom="6dp">
+    <include layout="@layout/widget_usage_header" />
+    <include layout="@layout/widget_network_summary" />
+</LinearLayout>

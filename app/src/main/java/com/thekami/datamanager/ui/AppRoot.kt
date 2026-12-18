@@ -134,7 +134,7 @@ fun AppRoot(refreshKey: Int) {
     }
 
     if (showSettings) {
-        SettingsScreen(playUpdate = playUpdate, onBack = { showSettings = false })
+        SettingsScreen(refreshKey = refreshKey, playUpdate = playUpdate, onBack = { showSettings = false })
     } else BoxWithConstraints(Modifier.fillMaxSize()) {
         val useRail = maxWidth >= 600.dp && maxHeight >= 320.dp
         fun select(item: Destination) {

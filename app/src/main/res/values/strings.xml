@@ -77,12 +77,6 @@
     <string name="storage_cache">Cache</string>
     <string name="storage_cache_note">Cache is included in user data. It is not added to the total again.</string>
     <string name="storage_app_settings">Manage %1$s in Android</string>
-    <string name="widget_today">Today’s usage</string>
-    <string name="widget_reported">Today · reported usage</string>
-    <string name="widget_network">Wi-Fi %1$s · Mobile %2$s</string>
-    <string name="widget_network_default">Wi-Fi %1$s · Default SIM %2$s</string>
-    <string name="widget_storage">Storage · %1$s used / %2$s available</string>
-    <string name="widget_top">Top visible app · %1$s</string>
     <string name="top_visible_app">Top visible app</string>
     <string name="app_view">View</string>
     <string name="loading_measurements">Reading device measurements…</string>
