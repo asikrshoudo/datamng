@@ -1,3 +1,25 @@
 <resources>
     <string name="app_name">Data Manager</string>
+    <string name="settings">Settings</string>
+    <string name="back">Back</string>
+    <string name="usage_access_title">Usage access needed</string>
+    <string name="usage_access_explanation">Data Manager needs Usage Access to read Android’s network statistics. Your usage data stays on this device.</string>
+    <string name="open_settings">Open settings</string>
+    <string name="usage_today">Today</string>
+    <string name="usage_yesterday">Yesterday</string>
+    <string name="usage_last_seven_days">Last 7 days</string>
+    <string name="usage_total">Total usage</string>
+    <string name="usage_reported">Reported usage</string>
+    <string name="usage_unavailable">Unavailable</string>
+    <string name="usage_wifi">Wi-Fi</string>
+    <string name="usage_mobile">Mobile data</string>
+    <string name="usage_mobile_default">Mobile data (default SIM)</string>
+    <string name="usage_download">Download</string>
+    <string name="usage_upload">Upload</string>
+    <string name="usage_partial_note">Totals include only the networks Android could report.</string>
+    <string name="usage_history_note">Android may report recent usage with a delay and limit how much history is available.</string>
+    <string name="show_mobile_data">Show mobile data</string>
+    <string name="update_available">Update available</string>
+    <string name="update_version">v%1$s</string>
+    <string name="update_download">Download</string>
 </resources>

@@ -6,14 +6,29 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.os.Build
 import android.telephony.TelephonyManager
-import java.util.Calendar
 
 data class Usage(val download: Long, val upload: Long) {
     val total: Long get() = download + upload
 }
 
-/** A null value means the device cannot report it, so the UI hides it. */
-data class TodayUsage(val wifi: Usage?, val mobile: Usage?)
+/** A null value means Android did not return a usable measurement. */
+data class NetworkUsage(
+    val wifi: Usage?,
+    val mobile: Usage?,
+    val mobileIsDefaultSubscriptionOnly: Boolean
+) {
+    val reported: Usage?
+        get() {
+            if (wifi == null && mobile == null) return null
+            return Usage(
+                download = (wifi?.download ?: 0L) + (mobile?.download ?: 0L),
+                upload = (wifi?.upload ?: 0L) + (mobile?.upload ?: 0L)
+            )
+        }
+
+    val isComplete: Boolean
+        get() = wifi != null && mobile != null && !mobileIsDefaultSubscriptionOnly
+}
 
 class NetStatsRepository(
     private val context: Context,
@@ -22,12 +37,12 @@ class NetStatsRepository(
     private val manager =
         context.getSystemService(Context.NETWORK_STATS_SERVICE) as NetworkStatsManager
 
-    fun today(): TodayUsage {
-        val end = System.currentTimeMillis()
-        val start = startOfToday()
-        return TodayUsage(
+    fun usage(period: UsagePeriod): NetworkUsage {
+        val (start, end) = period.range(System.currentTimeMillis())
+        return NetworkUsage(
             wifi = query(ConnectivityManager.TYPE_WIFI, null, start, end),
-            mobile = mobile(start, end)
+            mobile = mobile(start, end),
+            mobileIsDefaultSubscriptionOnly = capabilities.needsPhoneStateForMobile
         )
     }
 
@@ -49,17 +64,12 @@ class NetStatsRepository(
 
     private fun query(type: Int, subscriberId: String?, start: Long, end: Long): Usage? = try {
         val bucket = manager.querySummaryForDevice(type, subscriberId, start, end)
-        Usage(download = bucket.rxBytes, upload = bucket.txBytes)
+        if (bucket.rxBytes >= 0L && bucket.txBytes >= 0L) {
+            Usage(download = bucket.rxBytes, upload = bucket.txBytes)
+        } else {
+            null
+        }
     } catch (e: Exception) {
         null
-    }
-
-    private fun startOfToday(): Long {
-        val cal = Calendar.getInstance()
-        cal.set(Calendar.HOUR_OF_DAY, 0)
-        cal.set(Calendar.MINUTE, 0)
-        cal.set(Calendar.SECOND, 0)
-        cal.set(Calendar.MILLISECOND, 0)
-        return cal.timeInMillis
     }
 }
