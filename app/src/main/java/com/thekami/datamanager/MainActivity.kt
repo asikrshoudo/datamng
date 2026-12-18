@@ -7,7 +7,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
-import com.thekami.datamanager.ui.home.HomeScreen
+import com.thekami.datamanager.ui.AppRoot
 import com.thekami.datamanager.ui.theme.DataManagerTheme
 
 class MainActivity : ComponentActivity() {
@@ -19,7 +19,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             DataManagerTheme {
-                HomeScreen(refreshKey = resumeTick)
+                AppRoot(refreshKey = resumeTick)
             }
         }
     }

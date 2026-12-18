@@ -1,11 +1,12 @@
 package com.thekami.datamanager.ui.home
 
+import android.Manifest
+import android.content.Context
 import android.content.Intent
 import android.provider.Settings
 import android.text.format.Formatter
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import android.Manifest
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,13 +15,19 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -35,6 +42,8 @@ import androidx.compose.ui.unit.dp
 import com.thekami.datamanager.data.Capabilities
 import com.thekami.datamanager.data.NetStatsRepository
 import com.thekami.datamanager.data.TodayUsage
+import com.thekami.datamanager.data.UpdateInfo
+import com.thekami.datamanager.openLink
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -44,8 +53,13 @@ private sealed interface HomeState {
     data class Ready(val usage: TodayUsage) : HomeState
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HomeScreen(refreshKey: Int) {
+fun HomeScreen(
+    refreshKey: Int,
+    update: UpdateInfo?,
+    onOpenSettings: () -> Unit
+) {
     val context = LocalContext.current
     val capabilities = remember { Capabilities(context) }
     val repository = remember { NetStatsRepository(context, capabilities) }
@@ -65,13 +79,29 @@ fun HomeScreen(refreshKey: Int) {
         }
     }
 
-    Scaffold { padding ->
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Data Manager") },
+                actions = {
+                    IconButton(onClick = onOpenSettings) {
+                        Icon(Icons.Default.Settings, contentDescription = "Settings")
+                    }
+                }
+            )
+        }
+    ) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
                 .padding(horizontal = 20.dp, vertical = 16.dp)
         ) {
+            if (update != null) {
+                UpdateCard(update) { context.openLink(update.url) }
+                Spacer(Modifier.height(16.dp))
+            }
+
             when (val s = state) {
                 HomeState.Loading -> Column(
                     modifier = Modifier.fillMaxSize(),
@@ -144,6 +174,30 @@ fun HomeScreen(refreshKey: Int) {
 }
 
 @Composable
+private fun UpdateCard(update: UpdateInfo, onDownload: () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.secondaryContainer
+        )
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 20.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column {
+                Text("Update available", style = MaterialTheme.typography.titleSmall)
+                Text("v${update.versionName}", style = MaterialTheme.typography.bodySmall)
+            }
+            Button(onClick = onDownload) { Text("Download") }
+        }
+    }
+}
+
+@Composable
 private fun StatRow(label: String, value: String) {
     Row(
         modifier = Modifier
@@ -156,5 +210,5 @@ private fun StatRow(label: String, value: String) {
     }
 }
 
-private fun format(context: android.content.Context, bytes: Long): String =
+private fun format(context: Context, bytes: Long): String =
     Formatter.formatFileSize(context, bytes)
