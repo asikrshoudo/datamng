@@ -34,6 +34,7 @@
     <string name="no_app_usage">Android did not return per-app measurements for this period.</string>
     <string name="no_app_found">No apps found</string>
     <string name="app_details">App details</string>
+    <string name="apps_pick_detail">Select an app to see its Wi-Fi, mobile, upload, and download usage.</string>
     <string name="installed_apps">Installed apps</string>
     <string name="app_visibility_note">Shows launcher-visible apps. Missing app records and unattributed system traffic are not counted as zero.</string>
     <string name="shared_uid_note">Android reports traffic by UID. Apps that share a UID can share one measurement.</string>

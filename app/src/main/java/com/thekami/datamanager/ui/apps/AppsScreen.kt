@@ -3,8 +3,10 @@ package com.thekami.datamanager.ui.apps
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -13,7 +15,11 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -25,7 +31,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
-import androidx.compose.foundation.clickable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -73,6 +79,12 @@ internal fun AppsScreen(period: UsagePeriod, selectPeriod: (UsagePeriod) -> Unit
     var sort by rememberSaveable { mutableStateOf(Sort.MOST) }
     val ready = state as? AppSamples.Ready
     val app = ready?.apps?.firstOrNull { it.uid == selectedUid }
+    val listState = rememberLazyListState()
+    val detailState = rememberLazyListState()
+    val sorted = remember(ready, sort) {
+        ready?.apps.orEmpty().sortedWith(compareBy<AppUsage> { sort.bytes(it) == null }
+            .thenBy { if (sort == Sort.LEAST) sort.bytes(it) ?: 0L else -(sort.bytes(it) ?: 0L) })
+    }
     Scaffold(topBar = {
         TopAppBar(
             title = { Text(stringResource(if (selectedUid == null) R.string.nav_apps else R.string.app_details)) },
@@ -83,13 +95,18 @@ internal fun AppsScreen(period: UsagePeriod, selectPeriod: (UsagePeriod) -> Unit
             }
         )
     }) { padding ->
+        BoxWithConstraints(Modifier.fillMaxSize().padding(padding)) {
+        val split = maxWidth >= 740.dp * LocalDensity.current.fontScale.coerceAtLeast(1f) && ready?.apps?.isNotEmpty() == true
+        val compactDetail = selectedUid != null && !split
+        Row(Modifier.fillMaxSize()) {
         LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding).wrapContentWidth().widthIn(max = ListMaxWidth).fillMaxWidth(),
+            modifier = if (split) Modifier.weight(0.54f) else Modifier.fillMaxSize().wrapContentWidth().widthIn(max = ListMaxWidth).fillMaxWidth(),
+            state = if (compactDetail) detailState else listState,
             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (state != AppSamples.NeedsAccess) item { PeriodPicker(period, selectPeriod) }
-            if (selectedUid == null && state != AppSamples.NeedsAccess) item {
+            if (!compactDetail && state != AppSamples.NeedsAccess) item {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(stringResource(R.string.installed_apps), style = MaterialTheme.typography.titleLarge)
                     SortPicker(sort) { sort = it }
@@ -102,7 +119,7 @@ internal fun AppsScreen(period: UsagePeriod, selectPeriod: (UsagePeriod) -> Unit
                     StateCard(stringResource(R.string.no_usage_title), stringResource(R.string.no_app_usage),
                         stringResource(R.string.retry), retry)
                 }
-                is AppSamples.Ready -> if (selectedUid != null) {
+                is AppSamples.Ready -> if (compactDetail) {
                     item {
                         if (app == null) StateCard(stringResource(R.string.no_app_found), stringResource(R.string.app_visibility_note))
                         else AppDetails(app)
@@ -113,12 +130,12 @@ internal fun AppsScreen(period: UsagePeriod, selectPeriod: (UsagePeriod) -> Unit
                     item {
                         Text(stringResource(R.string.app_visibility_note), style = MaterialTheme.typography.bodySmall)
                     }
-                    val sorted = current.apps.sortedWith(compareBy<AppUsage> { sort.bytes(it) == null }
-                        .thenBy { if (sort == Sort.LEAST) sort.bytes(it) ?: 0L else -(sort.bytes(it) ?: 0L) })
                     items(sorted, key = { it.uid }) { entry ->
-                        Card(Modifier.fillMaxWidth()) {
+                        Card(onClick = { selectApp(entry.uid) }, modifier = Modifier.fillMaxWidth(),
+                            colors = CardDefaults.cardColors(containerColor = if (split && entry.uid == selectedUid)
+                                MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow)) {
                             ListItem(
-                                modifier = Modifier.clickable { selectApp(entry.uid) },
+                                colors = androidx.compose.material3.ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
                                 leadingContent = { AppIcon(entry.apps.first()) },
                                 headlineContent = { Text(entry.label) },
                                 supportingContent = if (sort == Sort.MOBILE && entry.usage.mobileIsDefaultSubscriptionOnly) {
@@ -132,6 +149,15 @@ internal fun AppsScreen(period: UsagePeriod, selectPeriod: (UsagePeriod) -> Unit
                     }
                 }
             }
+        }
+        if (split) {
+            Column(Modifier.weight(0.46f).verticalScroll(rememberScrollState()).padding(start = 4.dp, end = 18.dp, top = 12.dp, bottom = 12.dp)) {
+                if (app != null) AppDetails(app)
+                else if (selectedUid != null) StateCard(stringResource(R.string.no_app_found), stringResource(R.string.app_visibility_note))
+                else StateCard(stringResource(R.string.app_details), stringResource(R.string.apps_pick_detail))
+            }
+        }
+        }
         }
     }
 }
@@ -172,13 +198,20 @@ private fun AppDetails(app: AppUsage) {
 
 @Composable
 internal fun AppIcon(app: InstalledApp) {
-    val pm = LocalContext.current.packageManager
-    val bitmap by produceState<ImageBitmap?>(null, app.info.packageName, app.info.icon) {
-        value = withContext(Dispatchers.IO) {
-            runCatching { app.info.loadIcon(pm).toBitmap(144, 144).asImageBitmap() }.getOrNull()
-        }
-    }
-    val icon = bitmap
+    val icon = loadedAppIcon(app)
     if (icon == null) Icon(painterResource(R.drawable.ic_apps), null, Modifier.size(40.dp))
     else Image(icon, null, Modifier.size(40.dp))
+}
+
+@Composable
+internal fun loadedAppIcon(app: InstalledApp): ImageBitmap? {
+    val pm = LocalContext.current.packageManager
+    val bitmap by produceState<ImageBitmap?>(null, app.info.packageName, app.info.icon, app.launcher) {
+        value = withContext(Dispatchers.IO) {
+            fun bitmap(drawable: () -> android.graphics.drawable.Drawable) =
+                runCatching { drawable().toBitmap(144, 144).asImageBitmap() }.getOrNull()
+            app.launcher?.let { entry -> bitmap { entry.loadIcon(pm) } } ?: bitmap { app.info.loadIcon(pm) }
+        }
+    }
+    return bitmap
 }

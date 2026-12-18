@@ -33,3 +33,13 @@ After the signed APK is published by the Release workflow, check Usage Access gr
 For the adaptive update, also check compact portrait and landscape, split screen, a tablet, a folding emulator, and a resizable desktop window. Use keyboard focus to change the chart day. On a TV emulator or device, start the app from the TV launcher and verify D-pad traversal, scrolling and back without touch, then grant or deny Usage Access if settings are available.
 
 For widgets, add all three presets in light and dark mode and check that the launcher doesn't offer resize handles. Tap refresh repeatedly, revoke Usage Access, and test the Large Widget settings with and without an accessible SD card. Check that switches affect existing large widgets immediately and do not change small or medium ones.
+
+### TV and large-screen behavior audit
+
+| Behavior | What to verify on device |
+| --- | --- |
+| TV app icons and details | Open Apps, check installed icons (including TV-only launchers), select an app, then back out. Confirm the Apps list stays at its previous scroll position and the rail regains focus. |
+| TV focus vs. selection | Move the D-pad without pressing Select. The focus outline should move, while the active page/period remains highlighted. Confirm the first and last items are reachable without being cropped. |
+| TV permissions | Grant or revoke Usage Access from the TV settings panel, then close it. The usage screen should refresh even on TVs where the panel only takes window focus. Storage should remain available independently. |
+| TV measurements | Compare a Wi-Fi-only TV's Apps ordering with its displayed Wi-Fi totals. Check Storage free space and used percentage, and check that unavailable days aren't drawn as bars in History. |
+| Tablet and phone | On a wide tablet, select an app and verify list and details are side by side. Narrow the window: the detail should occupy its own screen. On phone, open an app near the bottom of a long list and verify Back restores the list position. |
