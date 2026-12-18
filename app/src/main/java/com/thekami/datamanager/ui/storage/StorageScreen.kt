@@ -56,7 +56,6 @@ import com.thekami.datamanager.R
 import com.thekami.datamanager.ui.ContentMaxWidth
 import com.thekami.datamanager.ui.ListMaxWidth
 import com.thekami.datamanager.ui.LoadingSkeleton
-import com.thekami.datamanager.ui.LocalFloatingBarClearance
 import com.thekami.datamanager.data.AppSpace
 import com.thekami.datamanager.data.Capabilities
 import com.thekami.datamanager.data.SharedMedia
@@ -121,13 +120,12 @@ fun StorageScreen(refreshKey: Int, appsOpen: Boolean, setAppsOpen: (Boolean) -> 
         })
     }) { padding ->
         if (!appsOpen && detail == null) {
-            StorageHome(snapshot, apps?.firstOrNull { it.total != null }, Modifier.padding(padding)
-                .padding(bottom = LocalFloatingBarClearance.current),
+            StorageHome(snapshot, apps?.firstOrNull { it.total != null }, Modifier.padding(padding),
                 openDetail = { openDetail(it) }, openApps = { setAppsOpen(true) })
         } else key(detail, selected) { LazyColumn(
             Modifier.fillMaxSize().padding(padding).wrapContentWidth()
                 .widthIn(max = ListMaxWidth).fillMaxWidth(),
-            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 12.dp + LocalFloatingBarClearance.current),
+            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (appsOpen) {

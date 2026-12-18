@@ -56,7 +56,6 @@ import com.thekami.datamanager.ui.StateCard
 import com.thekami.datamanager.ui.AdaptivePanels
 import com.thekami.datamanager.ui.AppSamples
 import com.thekami.datamanager.ui.LoadingSkeleton
-import com.thekami.datamanager.ui.LocalFloatingBarClearance
 import com.thekami.datamanager.ui.ContentMaxWidth
 import com.thekami.datamanager.ui.UsageAccessCard
 import com.thekami.datamanager.ui.UsageRows
@@ -126,7 +125,6 @@ internal fun HomeScreen(
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 14.dp, vertical = 12.dp)
-                .padding(bottom = LocalFloatingBarClearance.current)
         ) {
             if (state != HomeState.NeedsAccess) {
                 PeriodPicker(period, onPeriodSelected)

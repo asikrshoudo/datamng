@@ -2,15 +2,11 @@ package com.thekami.datamanager.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -19,12 +15,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -34,9 +24,7 @@ import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,9 +36,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -70,7 +58,6 @@ import com.thekami.datamanager.ui.apps.AppsScreen
 import com.thekami.datamanager.ui.history.HistoryScreen
 import com.thekami.datamanager.ui.settings.SettingsScreen
 import com.thekami.datamanager.ui.storage.StorageScreen
-import com.thekami.datamanager.ui.theme.LocalAppearance
 import com.google.android.play.core.appupdate.AppUpdateManagerFactory
 import com.google.android.play.core.install.model.UpdateAvailability
 import kotlinx.coroutines.Dispatchers
@@ -105,7 +92,6 @@ fun AppRoot(refreshKey: Int) {
     var update by remember { mutableStateOf<UpdateInfo?>(null) }
     var playUpdate by remember { mutableStateOf<Boolean?>(null) }
     val distribution = remember(context) { Distribution.detect(context) }
-    val floating = LocalAppearance.current.floatingNav
     val appContext = context.applicationContext
     val capabilities = remember(appContext) { Capabilities(appContext) }
     val appsRepository = remember(appContext) { AppUsageRepository(appContext, NetStatsRepository(appContext, capabilities)) }
@@ -155,7 +141,7 @@ fun AppRoot(refreshKey: Int) {
         SettingsScreen(refreshKey = refreshKey, playUpdate = playUpdate, onBack = { showSettings = false })
     } else BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         val useRail = maxWidth >= 600.dp && maxHeight >= 320.dp
-        val floatingVisible = floating && !useRail && WindowInsets.ime.getBottom(LocalDensity.current) == 0
+        val endDirection = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1 else -1
         fun select(item: Destination) {
             if (item != destination) {
                 destination = item
@@ -167,7 +153,7 @@ fun AppRoot(refreshKey: Int) {
         Scaffold(
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             bottomBar = {
-                if (!useRail && !floating) Column {
+                if (!useRail) Column {
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer, tonalElevation = 0.dp) {
                         Destination.entries.forEach { item ->
@@ -193,11 +179,12 @@ fun AppRoot(refreshKey: Int) {
                         )
                     }
                 }
-                Box(Modifier.weight(1f)) {
-                    CompositionLocalProvider(LocalFloatingBarClearance provides if (floatingVisible) 84.dp else 0.dp) {
+                Box(Modifier.weight(1f).clipToBounds()) {
                         AnimatedContent(targetState = destination, modifier = Modifier.fillMaxSize(),
                             transitionSpec = {
-                                (fadeIn(tween(200)) + slideInVertically(tween(220)) { it / 28 }) togetherWith fadeOut(tween(100))
+                                val direction = if (targetState.ordinal > initialState.ordinal) endDirection else -endDirection
+                                slideInHorizontally(tween(250)) { it * direction } togetherWith
+                                    slideOutHorizontally(tween(250)) { -it * direction }
                             }, label = "dashboard destination") { screen ->
                             destinationState.SaveableStateProvider(screen.name) {
                                 when (screen) {
@@ -215,35 +202,6 @@ fun AppRoot(refreshKey: Int) {
                                 }
                             }
                         }
-                    }
-                }
-            }
-        }
-        if (floatingVisible) FloatingNavigation(destination, ::select,
-            Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp))
-    }
-}
-
-@Composable
-private fun FloatingNavigation(selected: Destination, onSelect: (Destination) -> Unit, modifier: Modifier) {
-    val shape = RoundedCornerShape(28.dp)
-    Surface(modifier.fillMaxWidth(), shape = shape, color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shadowElevation = 10.dp, border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
-        Row(Modifier.height(64.dp).selectableGroup().padding(horizontal = 6.dp)) {
-            Destination.entries.forEach { item ->
-                val active = item == selected
-                val container by animateColorAsState(
-                    if (active) MaterialTheme.colorScheme.primaryContainer else androidx.compose.ui.graphics.Color.Transparent,
-                    tween(180), label = "nav indicator"
-                )
-                val ink = if (active) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
-                Column(Modifier.weight(1f).fillMaxSize().selectable(active, role = Role.Tab) { onSelect(item) },
-                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center) {
-                    Box(Modifier.size(width = 44.dp, height = 28.dp).background(container, RoundedCornerShape(14.dp)),
-                        contentAlignment = Alignment.Center) {
-                        Icon(painterResource(item.icon), null, Modifier.size(19.dp), tint = ink)
-                    }
-                    Text(stringResource(item.title), style = MaterialTheme.typography.labelSmall, color = ink, maxLines = 1)
                 }
             }
         }

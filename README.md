@@ -8,13 +8,13 @@ Data Manager is TheKami’s Android internet usage dashboard. It reads Android�
 - **Apps:** launcher-visible apps with real icons, network sorting, and per-app details. Packages that share a UID can share a measurement.
 - **History:** interactive daily trends for the last 7 or 30 days. Missing measurements create gaps rather than zero-valued points.
 - **Storage:** internal data partition and accessible mounted removable volumes. On Android 8 and newer, Usage Access enables per-app storage ranking and shared-media totals when Android supplies them. Cache is already part of app data and is not counted twice.
-- **Widgets:** choose Daily total (2×2), Network summary (4×2), or Usage and storage (4×4) in the widget picker. They continue to adapt when resized. The 4×4 sections are configurable in Settings. Every size has manual refresh; Android schedules background refreshes, which are not real-time.
+- **Widgets:** choose the fixed-size Daily total (2×2), Network summary (4×2), or Usage and storage (4×4) in the widget picker. The 4×4 sections are configurable under Settings → Widgets. Replace older resized widgets with the matching preset if needed. Every size has manual refresh; Android schedules background refreshes, which are not real-time.
 
 Android can delay recent network records and does not guarantee a full history. On Android 7–9, mobile usage requires optional phone permission and covers only the default SIM reported by Android. The app does not infer per-SIM, hotspot-only, or hourly measurements from aggregate totals. Scoped storage does not provide a complete device-wide view of documents, downloads, and other files.
 
 ## Screens and input
 
-- Appearance settings control the font, palette, and bottom navigation. Ubuntu and floating navigation are the defaults when no preference is saved. The font license files are bundled alongside the app. Wider windows continue to use the navigation rail.
+- Appearance settings control the font and palette. Ubuntu is the default when no preference is saved. Phones use a solid bottom bar; wider windows use the navigation rail. The font license files are bundled alongside the app.
 - Storage opens with a compact overview; choose an internal or mounted removable volume, app storage, or shared media for details. History's daily breakdown also opens as a separate view.
 - Play Store installs check for updates automatically using Google Play. Verify results from a build actually installed through a Play track; a sideload does not exercise the Play update path.
 
@@ -32,4 +32,4 @@ After the signed APK is published by the Release workflow, check Usage Access gr
 
 For the adaptive update, also check compact portrait and landscape, split screen, a tablet, a folding emulator, and a resizable desktop window. Use keyboard focus to change the chart day. On a TV emulator or device, start the app from the TV launcher and verify D-pad traversal, scrolling and back without touch, then grant or deny Usage Access if settings are available.
 
-For widgets, resize the same installed instance through 2×2, 4×2, and 4×4 in light and dark mode. Tap refresh repeatedly, revoke Usage Access, and test the Large Widget settings with and without an accessible SD card. Check that switches affect existing large widgets immediately and do not change small or medium ones.
+For widgets, add all three presets in light and dark mode and check that the launcher doesn't offer resize handles. Tap refresh repeatedly, revoke Usage Access, and test the Large Widget settings with and without an accessible SD card. Check that switches affect existing large widgets immediately and do not change small or medium ones.

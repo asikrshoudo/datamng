@@ -44,7 +44,6 @@ import androidx.core.graphics.drawable.toBitmap
 import com.thekami.datamanager.R
 import com.thekami.datamanager.ui.AppSamples
 import com.thekami.datamanager.ui.LoadingSkeleton
-import com.thekami.datamanager.ui.LocalFloatingBarClearance
 import com.thekami.datamanager.ui.ListMaxWidth
 import com.thekami.datamanager.data.AppUsage
 import com.thekami.datamanager.data.InstalledApp
@@ -86,7 +85,7 @@ internal fun AppsScreen(period: UsagePeriod, selectPeriod: (UsagePeriod) -> Unit
     }) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding).wrapContentWidth().widthIn(max = ListMaxWidth).fillMaxWidth(),
-            contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 12.dp + LocalFloatingBarClearance.current),
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (state != AppSamples.NeedsAccess) item { PeriodPicker(period, selectPeriod) }

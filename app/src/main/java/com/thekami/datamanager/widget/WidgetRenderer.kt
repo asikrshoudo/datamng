@@ -5,7 +5,6 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.text.format.DateFormat
 import android.text.format.Formatter
-import android.util.SizeF
 import android.view.View
 import android.widget.RemoteViews
 import com.thekami.datamanager.R
@@ -21,19 +20,15 @@ internal class WidgetRenderer(
     private val refresh: PendingIntent,
     private val refreshing: Boolean
 ) {
-    private val variants = mutableMapOf<Pair<WidgetSize, Boolean>, RemoteViews>()
+    private val variants = mutableMapOf<WidgetSize, RemoteViews>()
     private val graph by lazy { data.history?.takeIf { values -> values.any { it != null } }?.let(WidgetGraphics::chart) }
     private val internalRing by lazy { data.internal?.let { WidgetGraphics.ring(fraction(it), false) } }
     private val sdRing by lazy { data.sd?.let { WidgetGraphics.ring(fraction(it), true) } }
 
-    fun views(bounds: SizeF): RemoteViews {
-        val size = widgetSize(bounds.width, bounds.height)
-        val timestamp = size != WidgetSize.SMALL && bounds.width >= 278f
-        // The responsive constructor mutates each child with its own size and cache.
-        return RemoteViews(variants.getOrPut(size to timestamp) { create(size, timestamp) })
-    }
+    fun views(size: WidgetSize): RemoteViews = variants.getOrPut(size) { create(size) }
 
-    private fun create(size: WidgetSize, timestamp: Boolean): RemoteViews {
+    private fun create(size: WidgetSize): RemoteViews {
+        val timestamp = size == WidgetSize.LARGE
         val layout = when (size) {
             WidgetSize.SMALL -> R.layout.widget_small
             WidgetSize.MEDIUM -> R.layout.widget_medium

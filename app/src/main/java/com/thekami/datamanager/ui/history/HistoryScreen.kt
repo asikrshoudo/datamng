@@ -45,7 +45,6 @@ import com.thekami.datamanager.data.dailyRanges
 import com.thekami.datamanager.ui.StateCard
 import com.thekami.datamanager.ui.ListMaxWidth
 import com.thekami.datamanager.ui.LoadingSkeleton
-import com.thekami.datamanager.ui.LocalFloatingBarClearance
 import com.thekami.datamanager.ui.StatRow
 import com.thekami.datamanager.ui.UsageAccessCard
 import com.thekami.datamanager.ui.formatUsage
@@ -103,7 +102,7 @@ fun HistoryScreen(refreshKey: Int, details: Boolean, showDetails: (Boolean) -> U
         LazyColumn(
             Modifier.fillMaxSize().padding(padding).wrapContentWidth().widthIn(max = ListMaxWidth).fillMaxWidth(),
             state = if (details) detailsList else overviewList,
-            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 10.dp + LocalFloatingBarClearance.current),
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (!allowed) item { UsageAccessCard() } else if (details) {

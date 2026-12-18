@@ -6,12 +6,9 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import android.util.Log
-import android.util.SizeF
-import android.widget.RemoteViews
 import com.thekami.datamanager.MainActivity
 import com.thekami.datamanager.data.Capabilities
 import com.thekami.datamanager.data.NetStatsRepository
@@ -86,12 +83,12 @@ open class UsageWidget : AppWidgetProvider() {
         val manager = AppWidgetManager.getInstance(context)
         val targets = providers.flatMap { (provider, preset) ->
             manager.getAppWidgetIds(ComponentName(context, provider)).map { id ->
-                id to WidgetBounds(manager.getAppWidgetOptions(id), preset)
+                id to preset
             }
         }.toMap()
         if (targets.isEmpty()) return
         val prefs = WidgetPreferences.load(context)
-        val large = targets.values.any { it.hasLarge() }
+        val large = WidgetSize.LARGE in targets.values
         val caps = Capabilities(context)
         val allowed = caps.hasUsageAccess()
         val now = System.currentTimeMillis()
@@ -126,14 +123,14 @@ open class UsageWidget : AppWidgetProvider() {
         publish(context, manager, targets, WidgetPreferences.load(context), data, refreshing = false)
     }
 
-    private fun publish(context: Context, manager: AppWidgetManager, targets: Map<Int, WidgetBounds>,
+    private fun publish(context: Context, manager: AppWidgetManager, targets: Map<Int, WidgetSize>,
         prefs: WidgetPreferences, data: WidgetData, refreshing: Boolean) {
         val open = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java), FLAGS)
         val refresh = PendingIntent.getBroadcast(context, 1, Intent(context, UsageWidget::class.java).setAction(REFRESH), FLAGS)
         val renderer = WidgetRenderer(context, prefs, data, open, refresh, refreshing)
-        targets.forEach { (id, bounds) ->
+        targets.forEach { (id, size) ->
             try {
-                manager.updateAppWidget(id, bounds.views(renderer))
+                manager.updateAppWidget(id, renderer.views(size))
             } catch (e: RuntimeException) {
                 Log.w("UsageWidget", "Unable to update widget $id", e)
             }
@@ -175,27 +172,3 @@ open class UsageWidget : AppWidgetProvider() {
 
 class MediumUsageWidget : UsageWidget()
 class LargeUsageWidget : UsageWidget()
-
-private class WidgetBounds(private val options: Bundle, preset: WidgetSize) {
-    private val defaultWidth = if (preset == WidgetSize.SMALL) 110 else 220
-    private val defaultHeight = if (preset == WidgetSize.LARGE) 220 else 96
-    private fun bound(key: String, fallback: Int) = options.getInt(key).takeIf { it > 0 }?.toFloat() ?: fallback.toFloat()
-    val portrait = SizeF(bound(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, defaultWidth),
-        bound(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, defaultHeight))
-    val landscape = SizeF(bound(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, defaultWidth),
-        bound(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, defaultHeight))
-
-    @Suppress("DEPRECATION")
-    val sizes = if (Build.VERSION.SDK_INT >= 31) {
-        options.getParcelableArrayList<SizeF>(AppWidgetManager.OPTION_APPWIDGET_SIZES).orEmpty()
-            .filter { it.width > 0 && it.height > 0 }.distinct().take(16)
-    } else emptyList()
-
-    fun hasLarge() = sizes.ifEmpty { listOf(portrait, landscape) }.any { widgetSize(it.width, it.height) == WidgetSize.LARGE }
-
-    fun views(renderer: WidgetRenderer): RemoteViews = when {
-        Build.VERSION.SDK_INT >= 31 && sizes.isNotEmpty() -> RemoteViews(sizes.associateWith(renderer::views))
-        portrait == landscape -> renderer.views(portrait)
-        else -> RemoteViews(renderer.views(landscape), renderer.views(portrait))
-    }
-}
