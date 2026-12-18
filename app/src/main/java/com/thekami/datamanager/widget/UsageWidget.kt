@@ -31,7 +31,7 @@ internal data class WidgetData(
     val measuredAt: Long? = null
 )
 
-class UsageWidget : AppWidgetProvider() {
+open class UsageWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = enqueue(context)
 
     override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) =
@@ -84,9 +84,12 @@ class UsageWidget : AppWidgetProvider() {
 
     private fun render(context: Context, manual: Boolean, deadline: Long) {
         val manager = AppWidgetManager.getInstance(context)
-        val ids = manager.getAppWidgetIds(ComponentName(context, UsageWidget::class.java))
-        if (ids.isEmpty()) return
-        val targets = ids.associateWith { WidgetBounds(manager.getAppWidgetOptions(it)) }
+        val targets = providers.flatMap { (provider, preset) ->
+            manager.getAppWidgetIds(ComponentName(context, provider)).map { id ->
+                id to WidgetBounds(manager.getAppWidgetOptions(id), preset)
+            }
+        }.toMap()
+        if (targets.isEmpty()) return
         val prefs = WidgetPreferences.load(context)
         val large = targets.values.any { it.hasLarge() }
         val caps = Capabilities(context)
@@ -154,21 +157,33 @@ class UsageWidget : AppWidgetProvider() {
         private var rerender = false
         private var lastManual = -MANUAL_INTERVAL
         private var cache: Cache? = null // Worker thread only.
+        private val providers = listOf(
+            UsageWidget::class.java to WidgetSize.SMALL,
+            MediumUsageWidget::class.java to WidgetSize.MEDIUM,
+            LargeUsageWidget::class.java to WidgetSize.LARGE
+        )
 
         fun requestUpdate(context: Context) {
             val component = ComponentName(context, UsageWidget::class.java)
-            if (AppWidgetManager.getInstance(context).getAppWidgetIds(component).isNotEmpty()) {
+            val manager = AppWidgetManager.getInstance(context)
+            if (providers.any { (provider, _) -> manager.getAppWidgetIds(ComponentName(context, provider)).isNotEmpty() }) {
                 context.sendBroadcast(Intent(RELOAD).setComponent(component))
             }
         }
     }
 }
 
-private class WidgetBounds(options: Bundle) {
-    val portrait = SizeF(options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 110).toFloat(),
-        options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 92).toFloat())
-    val landscape = SizeF(options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 110).toFloat(),
-        options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 92).toFloat())
+class MediumUsageWidget : UsageWidget()
+class LargeUsageWidget : UsageWidget()
+
+private class WidgetBounds(options: Bundle, preset: WidgetSize) {
+    private val defaultWidth = if (preset == WidgetSize.SMALL) 110 else 220
+    private val defaultHeight = if (preset == WidgetSize.LARGE) 220 else 96
+    private fun bound(key: String, fallback: Int) = options.getInt(key).takeIf { it > 0 }?.toFloat() ?: fallback.toFloat()
+    val portrait = SizeF(bound(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, defaultWidth),
+        bound(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, defaultHeight))
+    val landscape = SizeF(bound(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, defaultWidth),
+        bound(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, defaultHeight))
 
     @Suppress("DEPRECATION")
     val sizes = if (Build.VERSION.SDK_INT >= 31) {

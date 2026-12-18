@@ -8,13 +8,13 @@ Data Manager is TheKami’s Android internet usage dashboard. It reads Android�
 - **Apps:** launcher-visible apps with real icons, network sorting, and per-app details. Packages that share a UID can share a measurement.
 - **History:** interactive daily trends for the last 7 or 30 days. Missing measurements create gaps rather than zero-valued points.
 - **Storage:** internal data partition and accessible mounted removable volumes. On Android 8 and newer, Usage Access enables per-app storage ranking and shared-media totals when Android supplies them. Cache is already part of app data and is not counted twice.
-- **Widget:** add at 2×2 for today's usage; resize to 4×2 for Wi-Fi/mobile totals or 4×4 for a seven-day trend and storage. The 4×4 sections are configurable in Settings. Every size has manual refresh; Android schedules background refreshes, which are not real-time.
+- **Widgets:** choose Daily total (2×2), Network summary (4×2), or Usage and storage (4×4) in the widget picker. They continue to adapt when resized. The 4×4 sections are configurable in Settings. Every size has manual refresh; Android schedules background refreshes, which are not real-time.
 
 Android can delay recent network records and does not guarantee a full history. On Android 7–9, mobile usage requires optional phone permission and covers only the default SIM reported by Android. The app does not infer per-SIM, hotspot-only, or hourly measurements from aggregate totals. Scoped storage does not provide a complete device-wide view of documents, downloads, and other files.
 
 ## Screens and input
 
-- Appearance settings control the font, palette, and bottom navigation. The default uses Bitcount for headings and Ubuntu for other text. The font license files are bundled alongside the app. Wider windows continue to use the navigation rail.
+- Appearance settings control the font, palette, and bottom navigation. Ubuntu and floating navigation are the defaults when no preference is saved. The font license files are bundled alongside the app. Wider windows continue to use the navigation rail.
 - Storage opens with a compact overview; choose an internal or mounted removable volume, app storage, or shared media for details. History's daily breakdown also opens as a separate view.
 - Play Store installs check for updates automatically using Google Play. Verify results from a build actually installed through a Play track; a sideload does not exercise the Play update path.
 

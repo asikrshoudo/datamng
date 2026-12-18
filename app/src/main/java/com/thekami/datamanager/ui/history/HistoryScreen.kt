@@ -13,7 +13,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -45,6 +44,8 @@ import com.thekami.datamanager.data.NetworkUsage
 import com.thekami.datamanager.data.dailyRanges
 import com.thekami.datamanager.ui.StateCard
 import com.thekami.datamanager.ui.ListMaxWidth
+import com.thekami.datamanager.ui.LoadingSkeleton
+import com.thekami.datamanager.ui.LocalFloatingBarClearance
 import com.thekami.datamanager.ui.StatRow
 import com.thekami.datamanager.ui.UsageAccessCard
 import com.thekami.datamanager.ui.formatUsage
@@ -102,11 +103,11 @@ fun HistoryScreen(refreshKey: Int, details: Boolean, showDetails: (Boolean) -> U
         LazyColumn(
             Modifier.fillMaxSize().padding(padding).wrapContentWidth().widthIn(max = ListMaxWidth).fillMaxWidth(),
             state = if (details) detailsList else overviewList,
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 10.dp + LocalFloatingBarClearance.current),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (!allowed) item { UsageAccessCard() } else if (details) {
-                if (records == null) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+                if (records == null) item { LoadingSkeleton(rows = 4) }
                 else {
                     item { Text(stringResource(network.label), style = MaterialTheme.typography.titleMedium) }
                     items(records.asReversed(), key = { it.start }) { day ->
@@ -135,7 +136,7 @@ fun HistoryScreen(refreshKey: Int, details: Boolean, showDetails: (Boolean) -> U
                     }
                 }
                 when {
-                    records == null -> item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+                    records == null -> item { LoadingSkeleton(rows = 2, chart = true) }
                     records.none { network.bytes(it.usage) != null } -> item {
                         StateCard(stringResource(R.string.no_usage_title), stringResource(R.string.history_no_records),
                             stringResource(R.string.retry)) { retry++ }

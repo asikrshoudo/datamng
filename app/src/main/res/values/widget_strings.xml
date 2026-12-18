@@ -2,6 +2,9 @@
     <string name="widget_no_value">—</string>
     <string name="widget_today_partial">Today · partial</string>
     <string name="widget_refresh">Refresh Data Manager</string>
+    <string name="widget_picker_small">Daily total</string>
+    <string name="widget_picker_medium">Network summary</string>
+    <string name="widget_picker_large">Usage and storage</string>
     <string name="widget_refreshing">Refreshing Data Manager</string>
     <string name="widget_updated">Updated %1$s</string>
     <string name="widget_history_unavailable">History unavailable</string>

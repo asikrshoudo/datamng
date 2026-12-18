@@ -19,7 +19,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -44,6 +43,8 @@ import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import com.thekami.datamanager.R
 import com.thekami.datamanager.ui.AppSamples
+import com.thekami.datamanager.ui.LoadingSkeleton
+import com.thekami.datamanager.ui.LocalFloatingBarClearance
 import com.thekami.datamanager.ui.ListMaxWidth
 import com.thekami.datamanager.data.AppUsage
 import com.thekami.datamanager.data.InstalledApp
@@ -85,7 +86,7 @@ internal fun AppsScreen(period: UsagePeriod, selectPeriod: (UsagePeriod) -> Unit
     }) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding).wrapContentWidth().widthIn(max = ListMaxWidth).fillMaxWidth(),
-            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+            contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 12.dp + LocalFloatingBarClearance.current),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (state != AppSamples.NeedsAccess) item { PeriodPicker(period, selectPeriod) }
@@ -96,7 +97,7 @@ internal fun AppsScreen(period: UsagePeriod, selectPeriod: (UsagePeriod) -> Unit
                 }
             }
             when (val current = state) {
-                AppSamples.Loading -> item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+                AppSamples.Loading -> item { LoadingSkeleton(rows = 4) }
                 AppSamples.NeedsAccess -> item { UsageAccessCard() }
                 AppSamples.Unavailable -> item {
                     StateCard(stringResource(R.string.no_usage_title), stringResource(R.string.no_app_usage),

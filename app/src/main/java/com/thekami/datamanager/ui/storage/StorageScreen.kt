@@ -29,7 +29,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -56,6 +55,8 @@ import androidx.compose.ui.unit.dp
 import com.thekami.datamanager.R
 import com.thekami.datamanager.ui.ContentMaxWidth
 import com.thekami.datamanager.ui.ListMaxWidth
+import com.thekami.datamanager.ui.LoadingSkeleton
+import com.thekami.datamanager.ui.LocalFloatingBarClearance
 import com.thekami.datamanager.data.AppSpace
 import com.thekami.datamanager.data.Capabilities
 import com.thekami.datamanager.data.SharedMedia
@@ -120,12 +121,13 @@ fun StorageScreen(refreshKey: Int, appsOpen: Boolean, setAppsOpen: (Boolean) -> 
         })
     }) { padding ->
         if (!appsOpen && detail == null) {
-            StorageHome(snapshot, apps?.firstOrNull { it.total != null }, Modifier.padding(padding),
+            StorageHome(snapshot, apps?.firstOrNull { it.total != null }, Modifier.padding(padding)
+                .padding(bottom = LocalFloatingBarClearance.current),
                 openDetail = { openDetail(it) }, openApps = { setAppsOpen(true) })
         } else key(detail, selected) { LazyColumn(
             Modifier.fillMaxSize().padding(padding).wrapContentWidth()
                 .widthIn(max = ListMaxWidth).fillMaxWidth(),
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 12.dp + LocalFloatingBarClearance.current),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (appsOpen) {
@@ -135,7 +137,7 @@ fun StorageScreen(refreshKey: Int, appsOpen: Boolean, setAppsOpen: (Boolean) -> 
                         StateCard(stringResource(R.string.storage_apps), stringResource(R.string.storage_android_eight))
                     }
                     !allowed -> item { UsageAccessCard() }
-                    measured == null -> item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+                    measured == null -> item { LoadingSkeleton(rows = 4) }
                     measured.isEmpty() -> item {
                         StateCard(stringResource(R.string.no_app_found), stringResource(R.string.app_visibility_note))
                     }
@@ -176,7 +178,7 @@ fun StorageScreen(refreshKey: Int, appsOpen: Boolean, setAppsOpen: (Boolean) -> 
             } else {
                 item {
                     when {
-                        snapshot == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
+                        snapshot == null -> LoadingSkeleton(rows = 2, chart = true)
                         detail == "media" -> MediaCard(snapshot.media)
                         volume != null -> VolumeCard(volume, volume.name ?: stringResource(R.string.storage_internal))
                         else -> StateCard(stringResource(title), stringResource(R.string.usage_unavailable),
@@ -215,7 +217,7 @@ private fun StorageHome(snapshot: Spaces?, largest: AppSpace?, modifier: Modifie
             val columns = if (maxWidth >= 660.dp || (maxWidth >= 440.dp && maxHeight < 420.dp)) 2 else 1
             val compact = maxHeight < 410.dp || links.size > 5
             Column(verticalArrangement = Arrangement.spacedBy(if (compact) 5.dp else 10.dp)) {
-                if (snapshot == null) LinearProgressIndicator(Modifier.fillMaxWidth())
+                if (snapshot == null) LoadingSkeleton(rows = 1)
                 links.chunked(columns).forEach { row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         row.forEach { link ->

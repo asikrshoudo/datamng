@@ -1,6 +1,16 @@
 package com.thekami.datamanager.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -10,6 +20,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.HorizontalDivider
@@ -22,6 +36,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,6 +48,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -135,8 +153,9 @@ fun AppRoot(refreshKey: Int) {
 
     if (showSettings) {
         SettingsScreen(refreshKey = refreshKey, playUpdate = playUpdate, onBack = { showSettings = false })
-    } else BoxWithConstraints(Modifier.fillMaxSize()) {
+    } else BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         val useRail = maxWidth >= 600.dp && maxHeight >= 320.dp
+        val floatingVisible = floating && !useRail && WindowInsets.ime.getBottom(LocalDensity.current) == 0
         fun select(item: Destination) {
             if (item != destination) {
                 destination = item
@@ -148,15 +167,9 @@ fun AppRoot(refreshKey: Int) {
         Scaffold(
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             bottomBar = {
-                if (!useRail) Column {
-                    if (!floating) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    Surface(
-                        modifier = if (floating) Modifier.navigationBarsPadding().padding(horizontal = 14.dp, vertical = 6.dp) else Modifier,
-                        shape = if (floating) RoundedCornerShape(28.dp) else androidx.compose.ui.graphics.RectangleShape,
-                        shadowElevation = if (floating) 5.dp else 0.dp
-                    ) {
-                    NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer, tonalElevation = 0.dp,
-                        windowInsets = if (floating) WindowInsets(0, 0, 0, 0) else androidx.compose.material3.NavigationBarDefaults.windowInsets) {
+                if (!useRail && !floating) Column {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer, tonalElevation = 0.dp) {
                         Destination.entries.forEach { item ->
                             NavigationBarItem(
                                 selected = item == destination,
@@ -165,7 +178,6 @@ fun AppRoot(refreshKey: Int) {
                                 label = { Text(stringResource(item.title), maxLines = 1) }
                             )
                         }
-                    }
                     }
                 }
             }
@@ -182,21 +194,56 @@ fun AppRoot(refreshKey: Int) {
                     }
                 }
                 Box(Modifier.weight(1f)) {
-                    destinationState.SaveableStateProvider(destination.name) {
-                        when (destination) {
-                            Destination.OVERVIEW -> HomeScreen(refreshKey, update, playUpdate == true, period, { period = it }, appSamples,
-                                onPhonePermissionChanged = { appsRetry++ }, onOpenSettings = { showSettings = true }) {
-                                selectedUid = it
-                                destination = Destination.APPS
-                            }
-                            Destination.APPS -> AppsScreen(period, { period = it }, selectedUid, appSamples, { appsRetry++ }) { selectedUid = it }
-                            Destination.HISTORY -> HistoryScreen(refreshKey, historyDetails) { historyDetails = it }
-                            Destination.STORAGE -> StorageScreen(refreshKey, storageApps, { storageApps = it }, storageDetail,
-                                { storageDetail = it }, selectedStorageApp) {
-                                selectedStorageApp = it
+                    CompositionLocalProvider(LocalFloatingBarClearance provides if (floatingVisible) 84.dp else 0.dp) {
+                        AnimatedContent(targetState = destination, modifier = Modifier.fillMaxSize(),
+                            transitionSpec = {
+                                (fadeIn(tween(200)) + slideInVertically(tween(220)) { it / 28 }) togetherWith fadeOut(tween(100))
+                            }, label = "dashboard destination") { screen ->
+                            destinationState.SaveableStateProvider(screen.name) {
+                                when (screen) {
+                                    Destination.OVERVIEW -> HomeScreen(refreshKey, update, playUpdate == true, period, { period = it }, appSamples,
+                                        onPhonePermissionChanged = { appsRetry++ }, onOpenSettings = { showSettings = true }) {
+                                        selectedUid = it
+                                        destination = Destination.APPS
+                                    }
+                                    Destination.APPS -> AppsScreen(period, { period = it }, selectedUid, appSamples, { appsRetry++ }) { selectedUid = it }
+                                    Destination.HISTORY -> HistoryScreen(refreshKey, historyDetails) { historyDetails = it }
+                                    Destination.STORAGE -> StorageScreen(refreshKey, storageApps, { storageApps = it }, storageDetail,
+                                        { storageDetail = it }, selectedStorageApp) {
+                                        selectedStorageApp = it
+                                    }
+                                }
                             }
                         }
                     }
+                }
+            }
+        }
+        if (floatingVisible) FloatingNavigation(destination, ::select,
+            Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp))
+    }
+}
+
+@Composable
+private fun FloatingNavigation(selected: Destination, onSelect: (Destination) -> Unit, modifier: Modifier) {
+    val shape = RoundedCornerShape(28.dp)
+    Surface(modifier.fillMaxWidth(), shape = shape, color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shadowElevation = 10.dp, border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+        Row(Modifier.height(64.dp).selectableGroup().padding(horizontal = 6.dp)) {
+            Destination.entries.forEach { item ->
+                val active = item == selected
+                val container by animateColorAsState(
+                    if (active) MaterialTheme.colorScheme.primaryContainer else androidx.compose.ui.graphics.Color.Transparent,
+                    tween(180), label = "nav indicator"
+                )
+                val ink = if (active) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                Column(Modifier.weight(1f).fillMaxSize().selectable(active, role = Role.Tab) { onSelect(item) },
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center) {
+                    Box(Modifier.size(width = 44.dp, height = 28.dp).background(container, RoundedCornerShape(14.dp)),
+                        contentAlignment = Alignment.Center) {
+                        Icon(painterResource(item.icon), null, Modifier.size(19.dp), tint = ink)
+                    }
+                    Text(stringResource(item.title), style = MaterialTheme.typography.labelSmall, color = ink, maxLines = 1)
                 }
             }
         }

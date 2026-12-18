@@ -47,11 +47,19 @@
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
         </activity>
-        <receiver android:name=".widget.UsageWidget" android:exported="false">
+        <receiver android:name=".widget.UsageWidget" android:exported="false" android:label="@string/widget_picker_small">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/usage_widget" />
+        </receiver>
+        <receiver android:name=".widget.MediumUsageWidget" android:exported="false" android:label="@string/widget_picker_medium">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/usage_widget_medium" />
+        </receiver>
+        <receiver android:name=".widget.LargeUsageWidget" android:exported="false" android:label="@string/widget_picker_large">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/usage_widget_large" />
         </receiver>
     </application>
 

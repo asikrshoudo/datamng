@@ -55,6 +55,8 @@ import com.thekami.datamanager.openPlayListing
 import com.thekami.datamanager.ui.StateCard
 import com.thekami.datamanager.ui.AdaptivePanels
 import com.thekami.datamanager.ui.AppSamples
+import com.thekami.datamanager.ui.LoadingSkeleton
+import com.thekami.datamanager.ui.LocalFloatingBarClearance
 import com.thekami.datamanager.ui.ContentMaxWidth
 import com.thekami.datamanager.ui.UsageAccessCard
 import com.thekami.datamanager.ui.UsageRows
@@ -124,6 +126,7 @@ internal fun HomeScreen(
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 14.dp, vertical = 12.dp)
+                .padding(bottom = LocalFloatingBarClearance.current)
         ) {
             if (state != HomeState.NeedsAccess) {
                 PeriodPicker(period, onPeriodSelected)
@@ -131,7 +134,7 @@ internal fun HomeScreen(
             }
 
             when (val s = state) {
-                HomeState.Loading -> LinearProgressIndicator(Modifier.fillMaxWidth())
+                HomeState.Loading -> LoadingSkeleton(rows = 2, chart = true)
                 HomeState.NeedsAccess -> UsageAccessCard()
 
                 is HomeState.Ready -> {
@@ -183,7 +186,7 @@ private fun TopApps(samples: AppSamples, onOpenApp: (Int) -> Unit) {
     Text(stringResource(R.string.top_visible_apps), style = MaterialTheme.typography.titleLarge)
     Spacer(Modifier.height(8.dp))
     if (apps.isEmpty()) {
-        if (samples == AppSamples.Loading) LinearProgressIndicator(Modifier.fillMaxWidth())
+        if (samples == AppSamples.Loading) LoadingSkeleton(rows = 2)
         else Text(stringResource(R.string.no_top_apps), style = MaterialTheme.typography.bodyMedium)
     } else Card(Modifier.fillMaxWidth()) {
         apps.forEachIndexed { index, app ->

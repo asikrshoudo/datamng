@@ -13,9 +13,9 @@ internal enum class AppTheme(val label: Int) {
 }
 
 internal data class Appearance(
-    val font: AppFont = AppFont.MIXED,
+    val font: AppFont = AppFont.UBUNTU,
     val theme: AppTheme = AppTheme.WALLPAPER,
-    val floatingNav: Boolean = false
+    val floatingNav: Boolean = true
 ) {
     fun save(context: Context) {
         context.getSharedPreferences("appearance", Context.MODE_PRIVATE).edit()
@@ -25,9 +25,10 @@ internal data class Appearance(
     companion object {
         fun load(context: Context): Appearance {
             val prefs = context.getSharedPreferences("appearance", Context.MODE_PRIVATE)
-            val font = AppFont.entries.find { it.name == prefs.getString("font", null) } ?: AppFont.MIXED
+            val savedFont = prefs.getString("font", null)
+            val font = AppFont.entries.find { it.name == savedFont } ?: AppFont.UBUNTU
             val theme = AppTheme.entries.find { it.name == prefs.getString("theme", null) } ?: AppTheme.WALLPAPER
-            return Appearance(font, theme, prefs.getBoolean("floating", false))
+            return Appearance(font, theme, prefs.getBoolean("floating", true))
         }
     }
 }
