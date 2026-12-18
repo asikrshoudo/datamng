@@ -10,7 +10,7 @@ import android.os.storage.StorageManager
 import androidx.annotation.RequiresApi
 import java.io.File
 
-internal data class VolumeSpace(val name: String?, val total: Long, val available: Long) {
+internal data class VolumeSpace(val name: String?, val total: Long, val available: Long, val id: String = "internal") {
     val used: Long get() = total - available
 }
 
@@ -33,7 +33,8 @@ internal class StorageRepository(private val context: Context) {
             if (!volume.isRemovable) return@mapNotNull null
             val state = Environment.getExternalStorageState(directory)
             if (state != Environment.MEDIA_MOUNTED && state != Environment.MEDIA_MOUNTED_READ_ONLY) return@mapNotNull null
-            measure(directory, volume.getDescription(context))?.let { (volume.uuid ?: directory.path) to it }
+            val id = "sd:${volume.uuid ?: directory.path}"
+            measure(directory, volume.getDescription(context))?.let { id to it.copy(id = id) }
         }.distinctBy { it.first }.map { it.second }
     }
 

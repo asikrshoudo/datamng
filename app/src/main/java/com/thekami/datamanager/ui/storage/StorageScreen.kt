@@ -7,7 +7,10 @@ import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -28,6 +31,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -40,6 +44,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.key
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -49,7 +54,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.thekami.datamanager.R
-import com.thekami.datamanager.ui.AdaptivePanels
 import com.thekami.datamanager.ui.ContentMaxWidth
 import com.thekami.datamanager.ui.ListMaxWidth
 import com.thekami.datamanager.data.AppSpace
@@ -71,7 +75,8 @@ private data class Spaces(val internal: VolumeSpace?, val removable: List<Volume
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun StorageScreen(refreshKey: Int, appsOpen: Boolean, setAppsOpen: (Boolean) -> Unit, selected: String?, select: (String?) -> Unit) {
+fun StorageScreen(refreshKey: Int, appsOpen: Boolean, setAppsOpen: (Boolean) -> Unit,
+    detail: String?, openDetail: (String?) -> Unit, selected: String?, select: (String?) -> Unit) {
     val context = LocalContext.current.applicationContext
     val repository = remember(context) { StorageRepository(context) }
     val capabilities = remember(context) { Capabilities(context) }
@@ -79,33 +84,47 @@ fun StorageScreen(refreshKey: Int, appsOpen: Boolean, setAppsOpen: (Boolean) -> 
     val allowed = remember(refreshKey, retry) { capabilities.hasUsageAccess() }
     var query by rememberSaveable { mutableStateOf("") }
     var measuredOnly by rememberSaveable { mutableStateOf(false) }
-    val spaces by produceState<Spaces?>(null, refreshKey, retry) {
+    val spaces by key(refreshKey, retry) { produceState<Spaces?>(null) {
         value = withContext(Dispatchers.IO) {
             Spaces(repository.internalSpace(), repository.removableSpace(),
                 if (Build.VERSION.SDK_INT >= 26 && allowed) repository.sharedMedia() else null)
         }
-    }
+    } }
     val apps by produceState<List<AppSpace>?>(null, refreshKey, retry) {
         value = null
         if (Build.VERSION.SDK_INT >= 26 && allowed) {
             value = withContext(Dispatchers.IO) { repository.appSpace() }
         }
     }
+    val snapshot = spaces
+    val volume = if (detail == "internal") snapshot?.internal else snapshot?.removable?.find { it.id == detail }
     val title = when {
         selected != null -> R.string.app_details
         appsOpen -> R.string.storage_apps
+        detail == "internal" -> R.string.storage_internal
+        detail == "media" -> R.string.storage_categories
+        detail != null -> R.string.storage_removable
         else -> R.string.nav_storage
     }
     Scaffold(topBar = {
         TopAppBar(title = { Text(stringResource(title)) }, navigationIcon = {
-            if (appsOpen) IconButton(onClick = { if (selected != null) select(null) else setAppsOpen(false) }) {
+            if (appsOpen || detail != null) IconButton(onClick = {
+                when {
+                    selected != null -> select(null)
+                    appsOpen -> setAppsOpen(false)
+                    else -> openDetail(null)
+                }
+            }) {
                 Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.back))
             }
         })
     }) { padding ->
-        LazyColumn(
+        if (!appsOpen && detail == null) {
+            StorageHome(snapshot, apps?.firstOrNull { it.total != null }, Modifier.padding(padding),
+                openDetail = { openDetail(it) }, openApps = { setAppsOpen(true) })
+        } else key(detail, selected) { LazyColumn(
             Modifier.fillMaxSize().padding(padding).wrapContentWidth()
-                .widthIn(max = if (appsOpen) ListMaxWidth else ContentMaxWidth).fillMaxWidth(),
+                .widthIn(max = ListMaxWidth).fillMaxWidth(),
             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -132,7 +151,6 @@ fun StorageScreen(refreshKey: Int, appsOpen: Boolean, setAppsOpen: (Boolean) -> 
                                 modifier = Modifier.fillMaxWidth())
                             FilterChip(measuredOnly, { measuredOnly = !measuredOnly },
                                 label = { Text(stringResource(R.string.storage_measured_only)) })
-                            Text(stringResource(R.string.storage_rank_note), style = MaterialTheme.typography.bodySmall)
                             if (measured.none { it.total != null }) {
                                 TextButton(onClick = { retry++ }) { Text(stringResource(R.string.retry)) }
                             }
@@ -144,49 +162,78 @@ fun StorageScreen(refreshKey: Int, appsOpen: Boolean, setAppsOpen: (Boolean) -> 
                                     entry.apps.any { it.info.packageName.contains(search, ignoreCase = true) })
                         }
                         if (filtered.isEmpty()) item { Text(stringResource(R.string.no_app_found)) }
-                        items(filtered, key = { it.key }) { entry ->
-                            Card(onClick = { select(entry.key) }) {
-                                ListItem(headlineContent = { Text(entry.label) },
-                                    leadingContent = { AppIcon(entry.apps.first()) },
-                                    trailingContent = { Text(formatUsage(entry.total)) })
-                            }
+                         items(filtered, key = { it.key }) { entry ->
+                             androidx.compose.material3.Surface(onClick = { select(entry.key) }, shape = RoundedCornerShape(14.dp),
+                                 color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                                 ListItem(headlineContent = { Text(entry.label) },
+                                     colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
+                                     leadingContent = { AppIcon(entry.apps.first()) },
+                                     trailingContent = { Text(formatUsage(entry.total), style = MaterialTheme.typography.titleSmall) })
+                             }
                         }
                     }
                 }
             } else {
-                val snapshot = spaces
                 item {
-                    AdaptivePanels(
-                        first = { modifier ->
-                            Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                if (snapshot == null) LinearProgressIndicator(Modifier.fillMaxWidth()) else {
-                                    val volume = snapshot.internal
-                                    if (volume != null) VolumeCard(volume, stringResource(R.string.storage_internal))
-                                    else StateCard(stringResource(R.string.storage_internal), stringResource(R.string.usage_unavailable),
-                                        stringResource(R.string.retry)) { retry++ }
-                                    snapshot.removable.forEach { volumeSpace ->
-                                        VolumeCard(volumeSpace, volumeSpace.name ?: stringResource(R.string.storage_removable))
+                    when {
+                        snapshot == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
+                        detail == "media" -> MediaCard(snapshot.media)
+                        volume != null -> VolumeCard(volume, volume.name ?: stringResource(R.string.storage_internal))
+                        else -> StateCard(stringResource(title), stringResource(R.string.usage_unavailable),
+                            stringResource(R.string.retry)) { retry++ }
+                    }
+                }
+            }
+        } }
+    }
+}
+
+private data class StorageLink(val title: String, val summary: String?, val icon: Int, val open: () -> Unit)
+
+@Composable
+private fun StorageHome(snapshot: Spaces?, largest: AppSpace?, modifier: Modifier,
+    openDetail: (String) -> Unit, openApps: () -> Unit) {
+    val links = mutableListOf<StorageLink>()
+    val internal = snapshot?.internal
+    links += StorageLink(stringResource(R.string.storage_internal), internal?.let {
+        stringResource(R.string.storage_free_summary, formatUsage(it.available))
+    }, R.drawable.ic_phone_storage) { openDetail("internal") }
+    snapshot?.removable?.forEach { sd ->
+        links += StorageLink(sd.name ?: stringResource(R.string.storage_removable),
+            stringResource(R.string.storage_free_summary, formatUsage(sd.available)), R.drawable.ic_sd_storage) { openDetail(sd.id) }
+    }
+    links += StorageLink(stringResource(R.string.storage_apps), largest?.let {
+        stringResource(R.string.storage_app_preview, it.label, formatUsage(it.total))
+    }, R.drawable.ic_android_head, openApps)
+    val media = snapshot?.media
+    links += StorageLink(stringResource(R.string.storage_categories), media?.let { formatUsage(it.images + it.videos + it.audio) },
+        R.drawable.ic_media_storage) { openDetail("media") }
+
+    Box(Modifier.fillMaxSize().then(modifier), contentAlignment = Alignment.TopCenter) {
+        BoxWithConstraints(Modifier.widthIn(max = ContentMaxWidth).fillMaxWidth().fillMaxHeight()
+            .padding(horizontal = 14.dp, vertical = 10.dp)) {
+            val columns = if (maxWidth >= 660.dp || (maxWidth >= 440.dp && maxHeight < 420.dp)) 2 else 1
+            val compact = maxHeight < 410.dp || links.size > 5
+            Column(verticalArrangement = Arrangement.spacedBy(if (compact) 5.dp else 10.dp)) {
+                if (snapshot == null) LinearProgressIndicator(Modifier.fillMaxWidth())
+                links.chunked(columns).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        row.forEach { link ->
+                            Card(onClick = link.open, modifier = Modifier.weight(1f)) {
+                                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = if (compact) 8.dp else 14.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(painterResource(link.icon), null, tint = MaterialTheme.colorScheme.primary)
+                                    Column(Modifier.weight(1f)) {
+                                        Text(link.title, style = MaterialTheme.typography.titleMedium, maxLines = 1,
+                                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                                        if (!compact && link.summary != null) Text(link.summary, style = MaterialTheme.typography.bodySmall,
+                                            maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                                     }
                                 }
                             }
-                        },
-                        second = { modifier ->
-                            Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                StateCard(stringResource(R.string.storage_apps), stringResource(R.string.storage_apps_note),
-                                    stringResource(R.string.storage_open_apps)) { setAppsOpen(true) }
-                                val largest = apps?.firstOrNull { it.total != null }
-                                if (largest != null) Card(onClick = { setAppsOpen(true); select(largest.key) }) {
-                                    ListItem(
-                                        leadingContent = { AppIcon(largest.apps.first()) },
-                                        headlineContent = { Text(largest.label) },
-                                        supportingContent = { Text(stringResource(R.string.storage_largest_app)) },
-                                        trailingContent = { Text(formatUsage(largest.total)) }
-                                    )
-                                }
-                                if (snapshot != null) MediaCard(snapshot.media)
-                            }
                         }
-                    )
+                        if (row.size < columns) Box(Modifier.weight(1f))
+                    }
                 }
             }
         }
@@ -234,6 +281,7 @@ private fun PhoneStorage(fraction: Float, percent: String) {
 private fun MediaCard(media: SharedMedia?) {
     var selectedIndex by rememberSaveable { mutableIntStateOf(0) }
     val labels = listOf(R.string.storage_images, R.string.storage_videos, R.string.storage_audio)
+    val icons = listOf(R.drawable.ic_media_storage, R.drawable.ic_video, R.drawable.ic_audio)
     val quantities = listOf(media?.images, media?.videos, media?.audio)
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(20.dp)) {
@@ -247,9 +295,14 @@ private fun MediaCard(media: SharedMedia?) {
                 }
             }
             labels.forEachIndexed { index, label ->
-                if (subtotal > 0L) {
-                    TextButton(onClick = { selectedIndex = index }) { StatRow(stringResource(label), formatUsage(quantities[index])) }
-                } else StatRow(stringResource(label), formatUsage(quantities[index]))
+                ListItem(
+                    modifier = if (subtotal > 0L) Modifier.selectable(selectedIndex == index,
+                        onClick = { selectedIndex = index }) else Modifier,
+                    colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
+                    leadingContent = { Icon(painterResource(icons[index]), null, tint = MaterialTheme.colorScheme.primary) },
+                    headlineContent = { Text(stringResource(label)) },
+                    trailingContent = { Text(formatUsage(quantities[index])) }
+                )
             }
         }
     }

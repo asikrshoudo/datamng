@@ -14,6 +14,10 @@ Android can delay recent network records and does not guarantee a full history. 
 
 ## Screens and input
 
+- Appearance settings control the font, palette, and bottom navigation. The default uses Bitcount for headings and Ubuntu for other text. The font license files are bundled alongside the app. Wider windows continue to use the navigation rail.
+- Storage opens with a compact overview; choose an internal or mounted removable volume, app storage, or shared media for details. History's daily breakdown also opens as a separate view.
+- Play Store installs check for updates automatically using Google Play. Verify results from a build actually installed through a Play track; a sideload does not exercise the Play update path.
+
 - Compact windows use bottom navigation. Wider windows use a navigation rail, two-panel Overview and Storage layouts, and readable maximum widths for long lists and charts. Panels stack when the available space or font scale calls for it.
 - Android TV and Google TV have a launcher entry and a separate remote-first interface for totals, app usage, seven-day history, and accessible storage volumes. Network features depend on whether the TV exposes Usage Access. Widgets and detailed app-storage management remain part of the touch/desktop interface.
 - Wear OS and Android Automotive are not dedicated targets. Fold posture, manufacturer-specific behavior, and Play device eligibility must be verified separately.

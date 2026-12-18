@@ -21,6 +21,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Switch
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,17 +44,23 @@ import com.thekami.datamanager.data.UpdateResult
 import com.thekami.datamanager.openLink
 import com.thekami.datamanager.openPlayListing
 import com.thekami.datamanager.ui.ListMaxWidth
+import com.thekami.datamanager.ui.theme.AppFont
+import com.thekami.datamanager.ui.theme.AppTheme
+import com.thekami.datamanager.ui.theme.LocalAppearance
+import com.thekami.datamanager.ui.theme.LocalChangeAppearance
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(onBack: () -> Unit) {
+fun SettingsScreen(playUpdate: Boolean?, onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val distribution = remember(context) { Distribution.detect(context) }
     val fromGitHub = distribution == Distribution.GITHUB
+    val appearance = LocalAppearance.current
+    val changeAppearance = LocalChangeAppearance.current
     var result by remember { mutableStateOf<UpdateResult?>(null) }
     var checking by remember { mutableStateOf(false) }
 
@@ -86,6 +96,18 @@ fun SettingsScreen(onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Card(Modifier.fillMaxWidth()) {
+                SectionHeader(stringResource(R.string.appearance))
+                AppearancePicker(R.string.appearance_font, appearance.font, AppFont.entries, { it.label }) {
+                    changeAppearance(appearance.copy(font = it))
+                }
+                AppearancePicker(R.string.appearance_theme, appearance.theme, AppTheme.entries, { it.label }) {
+                    changeAppearance(appearance.copy(theme = it))
+                }
+                ListItem(colors = settingsColors(), headlineContent = { Text(stringResource(R.string.nav_floating)) },
+                    supportingContent = { Text(stringResource(R.string.nav_floating_note)) },
+                    trailingContent = { Switch(appearance.floatingNav, { changeAppearance(appearance.copy(floatingNav = it)) }) })
+            }
+            Card(Modifier.fillMaxWidth()) {
             SectionHeader("Updates")
             ListItem(
                 colors = settingsColors(),
@@ -97,7 +119,12 @@ fun SettingsScreen(onBack: () -> Unit) {
                 ListItem(
                     colors = settingsColors(),
                     headlineContent = { Text("Updates") },
-                    supportingContent = { Text("Managed by Google Play") }
+                    supportingContent = { Text(stringResource(when (playUpdate) {
+                        true -> R.string.play_update_available
+                        false -> R.string.update_current
+                        null -> R.string.play_update_managed
+                    })) },
+                    modifier = if (playUpdate == true) Modifier.clickable { context.openPlayListing() } else Modifier
                 )
             } else if (fromGitHub) {
                 val response = result
@@ -122,7 +149,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                             }
                         }
                     },
-                    headlineContent = { Text("Check for updates") },
+                    headlineContent = { Text(stringResource(R.string.check_version)) },
                     supportingContent = if (status != null) ({ Text(status) }) else null
                 )
                 (response as? UpdateResult.Available)?.info?.takeUnless { checking }?.let { info ->
@@ -191,6 +218,20 @@ fun SettingsScreen(onBack: () -> Unit) {
                 )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun <T> AppearancePicker(title: Int, selected: T, options: List<T>, label: (T) -> Int, onChange: (T) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        ListItem(colors = settingsColors(), modifier = Modifier.clickable { open = true },
+            headlineContent = { Text(stringResource(title)) }, supportingContent = { Text(stringResource(label(selected))) },
+            trailingContent = { Icon(painterResource(R.drawable.ic_expand), null) })
+        DropdownMenu(open, { open = false }) {
+            options.forEach { option -> DropdownMenuItem(text = { Text(stringResource(label(option))) },
+                onClick = { open = false; onChange(option) }) }
         }
     }
 }

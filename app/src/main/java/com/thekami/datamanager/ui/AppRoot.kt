@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -18,6 +20,7 @@ import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -49,12 +52,15 @@ import com.thekami.datamanager.ui.apps.AppsScreen
 import com.thekami.datamanager.ui.history.HistoryScreen
 import com.thekami.datamanager.ui.settings.SettingsScreen
 import com.thekami.datamanager.ui.storage.StorageScreen
+import com.thekami.datamanager.ui.theme.LocalAppearance
+import com.google.android.play.core.appupdate.AppUpdateManagerFactory
+import com.google.android.play.core.install.model.UpdateAvailability
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 private enum class Destination(val title: Int, val icon: Int) {
     OVERVIEW(R.string.nav_overview, R.drawable.ic_dashboard),
-    APPS(R.string.nav_apps, R.drawable.ic_apps),
+    APPS(R.string.nav_apps, R.drawable.ic_android_head),
     HISTORY(R.string.nav_history, R.drawable.ic_history),
     STORAGE(R.string.nav_storage, R.drawable.ic_storage)
 }
@@ -75,8 +81,13 @@ fun AppRoot(refreshKey: Int) {
     var period by rememberSaveable { mutableStateOf(UsagePeriod.TODAY) }
     var storageApps by rememberSaveable { mutableStateOf(false) }
     var selectedStorageApp by rememberSaveable { mutableStateOf<String?>(null) }
+    var storageDetail by rememberSaveable { mutableStateOf<String?>(null) }
+    var historyDetails by rememberSaveable { mutableStateOf(false) }
     val destinationState = rememberSaveableStateHolder()
     var update by remember { mutableStateOf<UpdateInfo?>(null) }
+    var playUpdate by remember { mutableStateOf<Boolean?>(null) }
+    val distribution = remember(context) { Distribution.detect(context) }
+    val floating = LocalAppearance.current.floatingNav
     val appContext = context.applicationContext
     val capabilities = remember(appContext) { Capabilities(appContext) }
     val appsRepository = remember(appContext) { AppUsageRepository(appContext, NetStatsRepository(appContext, capabilities)) }
@@ -91,9 +102,22 @@ fun AppRoot(refreshKey: Int) {
     }
 
     LaunchedEffect(Unit) {
-        if (Distribution.detect(context) == Distribution.GITHUB) {
+        if (distribution == Distribution.GITHUB) {
             val result = withContext(Dispatchers.IO) { UpdateChecker.checkGitHub(context) }
             if (result is UpdateResult.Available) update = result.info
+        }
+    }
+
+    LaunchedEffect(distribution, refreshKey) {
+        if (distribution == Distribution.PLAY) {
+            AppUpdateManagerFactory.create(appContext).appUpdateInfo
+                .addOnSuccessListener { info ->
+                    playUpdate = when (info.updateAvailability()) {
+                        UpdateAvailability.UPDATE_AVAILABLE, UpdateAvailability.DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS -> true
+                        UpdateAvailability.UPDATE_NOT_AVAILABLE -> false
+                        else -> null
+                    }
+                }.addOnFailureListener { playUpdate = null }
         }
     }
 
@@ -103,26 +127,36 @@ fun AppRoot(refreshKey: Int) {
             selectedUid != null -> selectedUid = null
             destination == Destination.STORAGE && selectedStorageApp != null -> selectedStorageApp = null
             destination == Destination.STORAGE && storageApps -> storageApps = false
+            destination == Destination.STORAGE && storageDetail != null -> storageDetail = null
+            destination == Destination.HISTORY && historyDetails -> historyDetails = false
             else -> destination = Destination.OVERVIEW
         }
     }
 
     if (showSettings) {
-        SettingsScreen(onBack = { showSettings = false })
+        SettingsScreen(playUpdate = playUpdate, onBack = { showSettings = false })
     } else BoxWithConstraints(Modifier.fillMaxSize()) {
         val useRail = maxWidth >= 600.dp && maxHeight >= 320.dp
         fun select(item: Destination) {
             if (item != destination) {
                 destination = item
                 selectedUid = null
+                historyDetails = false
+                storageDetail = null
             }
         }
         Scaffold(
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             bottomBar = {
                 if (!useRail) Column {
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer, tonalElevation = 0.dp) {
+                    if (!floating) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    Surface(
+                        modifier = if (floating) Modifier.navigationBarsPadding().padding(horizontal = 14.dp, vertical = 6.dp) else Modifier,
+                        shape = if (floating) RoundedCornerShape(28.dp) else androidx.compose.ui.graphics.RectangleShape,
+                        shadowElevation = if (floating) 5.dp else 0.dp
+                    ) {
+                    NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer, tonalElevation = 0.dp,
+                        windowInsets = if (floating) WindowInsets(0, 0, 0, 0) else androidx.compose.material3.NavigationBarDefaults.windowInsets) {
                         Destination.entries.forEach { item ->
                             NavigationBarItem(
                                 selected = item == destination,
@@ -131,6 +165,7 @@ fun AppRoot(refreshKey: Int) {
                                 label = { Text(stringResource(item.title), maxLines = 1) }
                             )
                         }
+                    }
                     }
                 }
             }
@@ -149,14 +184,15 @@ fun AppRoot(refreshKey: Int) {
                 Box(Modifier.weight(1f)) {
                     destinationState.SaveableStateProvider(destination.name) {
                         when (destination) {
-                            Destination.OVERVIEW -> HomeScreen(refreshKey, update, period, { period = it }, appSamples,
+                            Destination.OVERVIEW -> HomeScreen(refreshKey, update, playUpdate == true, period, { period = it }, appSamples,
                                 onPhonePermissionChanged = { appsRetry++ }, onOpenSettings = { showSettings = true }) {
                                 selectedUid = it
                                 destination = Destination.APPS
                             }
                             Destination.APPS -> AppsScreen(period, { period = it }, selectedUid, appSamples, { appsRetry++ }) { selectedUid = it }
-                            Destination.HISTORY -> HistoryScreen(refreshKey)
-                            Destination.STORAGE -> StorageScreen(refreshKey, storageApps, { storageApps = it }, selectedStorageApp) {
+                            Destination.HISTORY -> HistoryScreen(refreshKey, historyDetails) { historyDetails = it }
+                            Destination.STORAGE -> StorageScreen(refreshKey, storageApps, { storageApps = it }, storageDetail,
+                                { storageDetail = it }, selectedStorageApp) {
                                 selectedStorageApp = it
                             }
                         }

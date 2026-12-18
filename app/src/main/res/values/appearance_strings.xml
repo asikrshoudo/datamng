@@ -1,0 +1,21 @@
+<resources>
+    <string name="appearance">Appearance</string>
+    <string name="appearance_font">Font</string>
+    <string name="appearance_theme">Color theme</string>
+    <string name="font_mixed">Bitcount headings · Ubuntu body</string>
+    <string name="font_system">Android default</string>
+    <string name="font_ubuntu">Ubuntu everywhere</string>
+    <string name="font_bitcount">Bitcount everywhere</string>
+    <string name="theme_wallpaper">Wallpaper colors</string>
+    <string name="theme_ocean">Ocean</string>
+    <string name="theme_amethyst">Amethyst</string>
+    <string name="theme_forest">Forest</string>
+    <string name="nav_floating">Floating navigation bar</string>
+    <string name="nav_floating_note">Turn off for a full-width bottom bar. Wide screens use the navigation rail.</string>
+    <string name="play_update_available">An update is available on Google Play</string>
+    <string name="play_update_managed">Updates are managed by Google Play</string>
+    <string name="open_google_play">Open Google Play</string>
+    <string name="check_version">Check version</string>
+    <string name="storage_free_summary">%1$s free</string>
+    <string name="storage_app_preview">Largest: %1$s · %2$s</string>
+</resources>

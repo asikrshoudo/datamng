@@ -121,13 +121,11 @@ internal fun AppsScreen(period: UsagePeriod, selectPeriod: (UsagePeriod) -> Unit
                                 modifier = Modifier.clickable { selectApp(entry.uid) },
                                 leadingContent = { AppIcon(entry.apps.first()) },
                                 headlineContent = { Text(entry.label) },
-                                supportingContent = {
-                                    if (!entry.usage.isComplete && (sort == Sort.MOST || sort == Sort.LEAST)) {
-                                        Text(stringResource(R.string.usage_reported))
-                                    } else if (sort == Sort.MOBILE && entry.usage.mobileIsDefaultSubscriptionOnly) {
+                                supportingContent = if (sort == Sort.MOBILE && entry.usage.mobileIsDefaultSubscriptionOnly) {
+                                    {
                                         Text(stringResource(R.string.usage_mobile_default))
                                     }
-                                },
+                                } else null,
                                 trailingContent = { Text(formatUsage(sort.bytes(entry))) }
                             )
                         }

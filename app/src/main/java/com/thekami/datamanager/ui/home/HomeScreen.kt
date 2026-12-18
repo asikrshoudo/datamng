@@ -1,7 +1,6 @@
 package com.thekami.datamanager.ui.home
 
 import android.Manifest
-import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -52,6 +51,7 @@ import com.thekami.datamanager.data.NetworkUsage
 import com.thekami.datamanager.data.UpdateInfo
 import com.thekami.datamanager.data.UsagePeriod
 import com.thekami.datamanager.openLink
+import com.thekami.datamanager.openPlayListing
 import com.thekami.datamanager.ui.StateCard
 import com.thekami.datamanager.ui.AdaptivePanels
 import com.thekami.datamanager.ui.AppSamples
@@ -75,6 +75,7 @@ private sealed interface HomeState {
 internal fun HomeScreen(
     refreshKey: Int,
     update: UpdateInfo?,
+    playUpdateAvailable: Boolean,
     period: UsagePeriod,
     onPeriodSelected: (UsagePeriod) -> Unit,
     appSamples: AppSamples,
@@ -146,7 +147,6 @@ internal fun HomeScreen(
                         },
                         second = { modifier -> Column(modifier) {
                             UsageBreakdown(s.usage)
-                            ShareUsage(s.usage, period)
                         } }
                     )
                     if (s.usage.mobile == null && capabilities.needsPhoneStateForMobile &&
@@ -162,6 +162,10 @@ internal fun HomeScreen(
             if (update != null) {
                 Spacer(Modifier.height(20.dp))
                 UpdateCard(update) { context.openLink(update.url) }
+            } else if (playUpdateAvailable) {
+                Spacer(Modifier.height(20.dp))
+                StateCard(stringResource(R.string.update_available), stringResource(R.string.play_update_available),
+                    stringResource(R.string.open_google_play)) { context.openPlayListing() }
             }
         }
         }
@@ -190,7 +194,6 @@ private fun TopApps(samples: AppSamples, onOpenApp: (Int) -> Unit) {
                 Column(Modifier.weight(1f)) {
                     Text(app.label, style = MaterialTheme.typography.titleMedium)
                     Text(formatUsage(app.usage.reported?.total), style = MaterialTheme.typography.bodyMedium)
-                    if (!app.usage.isComplete) Text(stringResource(R.string.usage_reported), style = MaterialTheme.typography.labelSmall)
                 }
                 TextButton(onClick = { onOpenApp(app.uid) }) { Text(stringResource(R.string.app_view)) }
             }
@@ -236,8 +239,6 @@ private fun UsageSummary(usage: NetworkUsage, period: UsagePeriod) {
                     color = MaterialTheme.colorScheme.onPrimaryContainer,
                     trackColor = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.2f)
                 )
-                val percent = java.text.NumberFormat.getPercentInstance().format(share.toDouble())
-                Text(stringResource(R.string.wifi_share, percent), style = MaterialTheme.typography.labelMedium)
             }
         }
     }
@@ -256,25 +257,6 @@ private fun UsageBreakdown(usage: NetworkUsage) {
         Spacer(Modifier.height(8.dp))
         Text(stringResource(R.string.usage_partial_note), style = MaterialTheme.typography.bodySmall)
     }
-    Spacer(Modifier.height(8.dp))
-    Text(stringResource(R.string.usage_history_note), style = MaterialTheme.typography.bodySmall)
-}
-
-@Composable
-private fun ShareUsage(usage: NetworkUsage, period: UsagePeriod) {
-    val context = LocalContext.current
-    val mobileLabel = if (usage.mobileIsDefaultSubscriptionOnly) R.string.usage_mobile_default else R.string.usage_mobile
-    val lines = listOf(
-        stringResource(period.label),
-        stringResource(R.string.usage_share_line, stringResource(if (usage.isComplete) R.string.usage_total else R.string.usage_reported), formatUsage(usage.reported?.total)),
-        stringResource(R.string.usage_share_line, stringResource(R.string.usage_wifi), formatUsage(usage.wifi?.total)),
-        stringResource(R.string.usage_share_line, stringResource(mobileLabel), formatUsage(usage.mobile?.total))
-    )
-    TextButton(onClick = {
-        val report = Intent(Intent.ACTION_SEND).setType("text/plain")
-            .putExtra(Intent.EXTRA_TEXT, lines.joinToString("\n"))
-        context.startActivity(Intent.createChooser(report, null))
-    }) { Text(stringResource(R.string.share_usage)) }
 }
 
 @Composable
