@@ -36,6 +36,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.thekami.datamanager.R
 import com.thekami.datamanager.data.UpdateChecker
+import com.thekami.datamanager.data.Distribution
 import com.thekami.datamanager.data.UpdateInfo
 import com.thekami.datamanager.data.UpdateResult
 import com.thekami.datamanager.data.UsagePeriod
@@ -90,7 +91,7 @@ fun AppRoot(refreshKey: Int) {
     }
 
     LaunchedEffect(Unit) {
-        if (!UpdateChecker.installedFromPlay(context)) {
+        if (Distribution.detect(context) == Distribution.GITHUB) {
             val result = withContext(Dispatchers.IO) { UpdateChecker.checkGitHub(context) }
             if (result is UpdateResult.Available) update = result.info
         }

@@ -4,6 +4,7 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.widget.Toast
 
 /** Leave a value empty and it will not be shown in the app. */
 object Links {
@@ -19,7 +20,16 @@ fun Context.openLink(url: String) {
         startActivity(
             Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         )
-    } catch (e: ActivityNotFoundException) {
-        // No app can open this link; nothing to do.
+    } catch (_: ActivityNotFoundException) {
+        Toast.makeText(this, R.string.no_link_handler, Toast.LENGTH_SHORT).show()
+    }
+}
+
+fun Context.openPlayListing() {
+    try {
+        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$packageName"))
+            .setPackage("com.android.vending").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    } catch (_: ActivityNotFoundException) {
+        openLink("https://play.google.com/store/apps/details?id=$packageName")
     }
 }

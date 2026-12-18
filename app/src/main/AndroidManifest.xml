@@ -32,6 +32,9 @@
         android:resizeableActivity="true"
         android:supportsRtl="true"
         android:theme="@style/Theme.DataManager">
+        <meta-data
+            android:name="com.thekami.datamanager.DISTRIBUTION_CHANNEL"
+            android:value="${distributionChannel}" />
         <activity
             android:name=".MainActivity"
             android:exported="true">

@@ -20,6 +20,8 @@ Android can delay recent network records and does not guarantee a full history. 
 
 ## Release smoke checks
 
+GitHub Actions marks its release APKs as GitHub builds. These APKs show GitHub updates, source, and star actions even when opened from a browser or Files. Installs identified by Android as Google Play show the Play rating action instead. Other unmarked installs show neither set of links. A GitHub APK copied to another device remains a GitHub build; Android cannot prove its original download URL.
+
 After the signed APK is published by the Release workflow, check Usage Access grant and revocation, network period changes, a History chart tap, per-app details and the Android settings shortcut, dark mode and large text, accessible SD storage, and widget resize/refresh. Try an Android 7 device for the storage API fallback and an Android 8+ device for per-app storage. The workflow bumps the installed version code; no signing changes are needed.
 
 For the adaptive update, also check compact portrait and landscape, split screen, a tablet, a folding emulator, and a resizable desktop window. Use keyboard focus to change the chart day. On a TV emulator or device, start the app from the TV launcher and verify D-pad traversal, scrolling and back without touch, then grant or deny Usage Access if settings are available.

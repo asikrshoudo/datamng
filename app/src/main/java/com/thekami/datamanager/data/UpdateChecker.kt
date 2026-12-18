@@ -3,6 +3,8 @@ package com.thekami.datamanager.data
 import android.content.Context
 import android.os.Build
 import org.json.JSONObject
+import org.json.JSONException
+import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 
@@ -11,28 +13,12 @@ data class UpdateInfo(val versionName: String, val url: String)
 sealed interface UpdateResult {
     data class Available(val info: UpdateInfo) : UpdateResult
     data object UpToDate : UpdateResult
-    data object Failed : UpdateResult
+    enum class Failed : UpdateResult { CONNECTION, RATE_LIMITED, UNAVAILABLE }
 }
 
 object UpdateChecker {
     private const val LATEST_URL =
         "https://api.github.com/repos/asikrshoudo/datamng/releases/latest"
-    private const val PLAY_STORE = "com.android.vending"
-
-    fun installedFromPlay(context: Context): Boolean {
-        val pm = context.packageManager
-        val installer = try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                pm.getInstallSourceInfo(context.packageName).installingPackageName
-            } else {
-                @Suppress("DEPRECATION")
-                pm.getInstallerPackageName(context.packageName)
-            }
-        } catch (e: Exception) {
-            null
-        }
-        return installer == PLAY_STORE
-    }
 
     fun currentVersionName(context: Context): String =
         context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: ""
@@ -55,22 +41,34 @@ object UpdateChecker {
             conn.connectTimeout = 8000
             conn.readTimeout = 8000
             conn.setRequestProperty("Accept", "application/vnd.github+json")
-            if (conn.responseCode != HttpURLConnection.HTTP_OK) return UpdateResult.Failed
+            conn.setRequestProperty("User-Agent", "TheKami-DataManager")
+            when (conn.responseCode) {
+                HttpURLConnection.HTTP_OK -> Unit
+                429 -> return UpdateResult.Failed.RATE_LIMITED
+                403 -> return if (conn.getHeaderField("X-RateLimit-Remaining") == "0" ||
+                    conn.getHeaderField("Retry-After") != null) UpdateResult.Failed.RATE_LIMITED
+                    else UpdateResult.Failed.UNAVAILABLE
+                else -> return UpdateResult.Failed.UNAVAILABLE
+            }
 
             val json = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
             val tag = json.getString("tag_name")
             val url = json.getString("html_url")
             // Tags look like v0.1.7 and the last number is the versionCode.
             val remoteCode = tag.substringAfterLast('.').toLongOrNull()
-                ?: return UpdateResult.Failed
+                ?: return UpdateResult.Failed.UNAVAILABLE
 
             if (remoteCode > currentVersionCode(context)) {
                 UpdateResult.Available(UpdateInfo(tag.removePrefix("v"), url))
             } else {
                 UpdateResult.UpToDate
             }
-        } catch (e: Exception) {
-            UpdateResult.Failed
+        } catch (_: IOException) {
+            UpdateResult.Failed.CONNECTION
+        } catch (_: SecurityException) {
+            UpdateResult.Failed.CONNECTION
+        } catch (_: JSONException) {
+            UpdateResult.Failed.UNAVAILABLE
         } finally {
             conn?.disconnect()
         }

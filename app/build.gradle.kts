@@ -12,6 +12,7 @@ val versionProps = Properties().apply {
 }
 val appVersionCode = versionProps.getProperty("VERSION_CODE").toInt()
 val appVersionBase = versionProps.getProperty("VERSION_BASE")
+val distributionChannel = providers.gradleProperty("distributionChannel").orElse("unknown")
 
 android {
     namespace = "com.thekami.datamanager"
@@ -23,6 +24,7 @@ android {
         targetSdk = 36
         versionCode = appVersionCode
         versionName = "$appVersionBase.$appVersionCode"
+        manifestPlaceholders["distributionChannel"] = distributionChannel.get()
     }
 
     signingConfigs {

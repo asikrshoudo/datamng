@@ -95,6 +95,15 @@
     <string name="history_show_all">Show all %1$d days</string>
     <string name="rate_play">Rate this app on Play Store</string>
     <string name="rate_play_note">Opens Google Play if the listing is available</string>
+    <string name="github_source">Source code</string>
+    <string name="github_star">Give a star on GitHub</string>
+    <string name="no_link_handler">No app is available to open this link.</string>
+    <string name="update_checking">Checking for updates…</string>
+    <string name="update_found">Version %1$s is available</string>
+    <string name="update_current">You are on the latest version</string>
+    <string name="update_connection_error">Could not connect to GitHub. Check your internet connection or app network restrictions.</string>
+    <string name="update_rate_limited">GitHub is temporarily limiting update checks. Try again later.</string>
+    <string name="update_service_error">GitHub release information is unavailable right now.</string>
     <string name="share_usage">Share usage summary</string>
     <string name="usage_share_line">%1$s: %2$s</string>
 </resources>

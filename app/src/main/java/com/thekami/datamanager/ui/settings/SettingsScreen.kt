@@ -34,10 +34,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.thekami.datamanager.Links
 import com.thekami.datamanager.R
+import com.thekami.datamanager.data.Distribution
 import com.thekami.datamanager.data.UpdateChecker
-import com.thekami.datamanager.data.UpdateInfo
 import com.thekami.datamanager.data.UpdateResult
 import com.thekami.datamanager.openLink
+import com.thekami.datamanager.openPlayListing
 import com.thekami.datamanager.ui.ListMaxWidth
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -48,9 +49,10 @@ import kotlinx.coroutines.withContext
 fun SettingsScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val fromPlay = remember { UpdateChecker.installedFromPlay(context) }
-    var status by remember { mutableStateOf<String?>(null) }
-    var available by remember { mutableStateOf<UpdateInfo?>(null) }
+    val distribution = remember(context) { Distribution.detect(context) }
+    val fromGitHub = distribution == Distribution.GITHUB
+    var result by remember { mutableStateOf<UpdateResult?>(null) }
+    var checking by remember { mutableStateOf(false) }
 
     val community = listOf(
         "Discord" to Links.DISCORD,
@@ -91,37 +93,39 @@ fun SettingsScreen(onBack: () -> Unit) {
                 headlineContent = { Text("Version") },
                 supportingContent = { Text(UpdateChecker.currentVersionName(context)) }
             )
-            if (fromPlay) {
+            if (distribution == Distribution.PLAY) {
                 ListItem(
                     colors = settingsColors(),
                     headlineContent = { Text("Updates") },
                     supportingContent = { Text("Managed by Google Play") }
                 )
-            } else {
-                val s = status
+            } else if (fromGitHub) {
+                val response = result
+                val status = if (checking) stringResource(R.string.update_checking) else when (response) {
+                    is UpdateResult.Available -> stringResource(R.string.update_found, response.info.versionName)
+                    UpdateResult.UpToDate -> stringResource(R.string.update_current)
+                    UpdateResult.Failed.CONNECTION -> stringResource(R.string.update_connection_error)
+                    UpdateResult.Failed.RATE_LIMITED -> stringResource(R.string.update_rate_limited)
+                    UpdateResult.Failed.UNAVAILABLE -> stringResource(R.string.update_service_error)
+                    null -> null
+                }
                 ListItem(
                     colors = settingsColors(),
                     leadingContent = { Icon(painterResource(R.drawable.ic_update), null) },
-                    modifier = Modifier.clickable {
-                        status = "Checking..."
-                        available = null
+                    modifier = Modifier.clickable(enabled = !checking) {
+                        checking = true
                         scope.launch {
-                            when (val r = withContext(Dispatchers.IO) {
-                                UpdateChecker.checkGitHub(context)
-                            }) {
-                                is UpdateResult.Available -> {
-                                    available = r.info
-                                    status = "Version ${r.info.versionName} is available"
-                                }
-                                UpdateResult.UpToDate -> status = "You are on the latest version"
-                                UpdateResult.Failed -> status = "Could not check. Check your connection."
+                            try {
+                                result = withContext(Dispatchers.IO) { UpdateChecker.checkGitHub(context) }
+                            } finally {
+                                checking = false
                             }
                         }
                     },
                     headlineContent = { Text("Check for updates") },
-                    supportingContent = if (s != null) ({ Text(s) }) else null
+                    supportingContent = if (status != null) ({ Text(status) }) else null
                 )
-                available?.let { info ->
+                (response as? UpdateResult.Available)?.info?.takeUnless { checking }?.let { info ->
                     ListItem(
                         colors = settingsColors(),
                         modifier = Modifier.clickable { context.openLink(info.url) },
@@ -132,7 +136,7 @@ fun SettingsScreen(onBack: () -> Unit) {
             }
             }
 
-            if (community.isNotEmpty()) {
+            if (fromGitHub && community.isNotEmpty()) {
                 Card(Modifier.fillMaxWidth()) {
                 SectionHeader("Community")
                 community.forEach { (name, url) ->
@@ -145,7 +149,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                 }
             }
 
-            if (Links.DONATE.isNotBlank()) {
+            if (fromGitHub && Links.DONATE.isNotBlank()) {
                 SectionHeader("Support")
                 ListItem(
                     modifier = Modifier.clickable { context.openLink(Links.DONATE) },
@@ -154,25 +158,32 @@ fun SettingsScreen(onBack: () -> Unit) {
                 )
             }
 
-            Card(Modifier.fillMaxWidth()) {
+            if (distribution != Distribution.UNKNOWN) Card(Modifier.fillMaxWidth()) {
                 SectionHeader("About")
+                if (distribution == Distribution.PLAY) {
                 ListItem(
                     colors = settingsColors(),
                     leadingContent = { Icon(painterResource(R.drawable.ic_star), null) },
-                    modifier = Modifier.clickable {
-                        context.openLink("https://play.google.com/store/apps/details?id=${context.packageName}")
-                    },
+                    modifier = Modifier.clickable { context.openPlayListing() },
                     headlineContent = { Text(stringResource(R.string.rate_play)) },
                     supportingContent = { Text(stringResource(R.string.rate_play_note)) }
                 )
-                HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+                } else {
             ListItem(
                 colors = settingsColors(),
                 leadingContent = { Icon(painterResource(R.drawable.ic_link), null) },
                 modifier = Modifier.clickable { context.openLink(Links.GITHUB) },
-                headlineContent = { Text("Source code") },
+                headlineContent = { Text(stringResource(R.string.github_source)) },
                 supportingContent = { Text("GitHub") }
             )
+                HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+                ListItem(
+                    colors = settingsColors(),
+                    leadingContent = { Icon(painterResource(R.drawable.ic_star), null) },
+                    modifier = Modifier.clickable { context.openLink(Links.GITHUB) },
+                    headlineContent = { Text(stringResource(R.string.github_star)) }
+                )
+                }
             }
         }
     }
