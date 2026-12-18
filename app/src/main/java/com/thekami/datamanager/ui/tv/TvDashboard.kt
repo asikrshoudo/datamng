@@ -60,6 +60,8 @@ import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import androidx.tv.material3.darkColorScheme
 import com.thekami.datamanager.R
+import com.thekami.datamanager.Links
+import com.thekami.datamanager.openLink
 import com.thekami.datamanager.data.AppUsage
 import com.thekami.datamanager.data.AppUsageRepository
 import com.thekami.datamanager.data.Capabilities
@@ -82,7 +84,8 @@ import kotlinx.coroutines.withContext
 
 private enum class Page(val label: Int, val icon: Int) {
     OVERVIEW(R.string.nav_overview, R.drawable.ic_dashboard), APPS(R.string.nav_apps, R.drawable.ic_android_head),
-    HISTORY(R.string.nav_history, R.drawable.ic_history), STORAGE(R.string.nav_storage, R.drawable.ic_storage)
+    HISTORY(R.string.nav_history, R.drawable.ic_history), STORAGE(R.string.nav_storage, R.drawable.ic_storage),
+    ABOUT(R.string.settings_legal, R.drawable.ic_link)
 }
 
 private val TvColors = darkColorScheme(
@@ -122,6 +125,7 @@ fun TvDashboard(refreshKey: Int) {
         produceState<TvData?>(null) {
             value = withContext(Dispatchers.IO) {
                 when {
+                    page == Page.ABOUT -> TvData()
                     page == Page.STORAGE -> TvData(volumes = listOfNotNull(storage.internalSpace()) + storage.removableSpace())
                     !allowed -> TvData()
                     page == Page.OVERVIEW -> TvData(usage = network.usage(period))
@@ -186,6 +190,13 @@ fun TvDashboard(refreshKey: Int) {
                         }
                     }
                     when {
+                        page == Page.ABOUT -> item {
+                            TvPanel(stringResource(R.string.official_domain)) {
+                                TvAction(onClick = { activity.openLink(Links.PRIVACY_POLICY) }) { Text(stringResource(R.string.privacy_policy)) }
+                                TvAction(onClick = { activity.openLink(Links.TERMS_OF_SERVICE) }) { Text(stringResource(R.string.terms_of_service)) }
+                                TvAction(onClick = { activity.openLink(Links.WEBSITE) }) { Text(stringResource(R.string.official_website)) }
+                            }
+                        }
                         !allowed && page != Page.STORAGE -> item {
                             TvPanel(stringResource(R.string.usage_access_title)) {
                                 Text(stringResource(R.string.usage_access_explanation))

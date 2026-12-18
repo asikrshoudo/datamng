@@ -97,8 +97,27 @@ fun SettingsScreen(refreshKey: Int, playUpdate: Boolean?, onBack: () -> Unit) {
                         R.drawable.ic_dashboard, chevron = true) { showWidgets = true }
                 }
                 UpdateSettings(distribution, playUpdate)
+                LegalSettings()
                 if (distribution != Distribution.UNKNOWN) DistributionLinks(distribution)
             }
+        }
+    }
+}
+
+@Composable
+private fun LegalSettings() {
+    val context = LocalContext.current
+    SettingsGroup(R.string.settings_legal) {
+        SettingsRow(stringResource(R.string.privacy_policy), icon = R.drawable.ic_link) {
+            context.openLink(Links.PRIVACY_POLICY)
+        }
+        SettingsDivider()
+        SettingsRow(stringResource(R.string.terms_of_service), icon = R.drawable.ic_link) {
+            context.openLink(Links.TERMS_OF_SERVICE)
+        }
+        SettingsDivider()
+        SettingsRow(stringResource(R.string.official_website), stringResource(R.string.official_domain), R.drawable.ic_link) {
+            context.openLink(Links.WEBSITE)
         }
     }
 }
