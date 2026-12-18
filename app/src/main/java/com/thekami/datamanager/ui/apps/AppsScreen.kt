@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
@@ -42,6 +44,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import com.thekami.datamanager.R
+import com.thekami.datamanager.ui.ListMaxWidth
 import com.thekami.datamanager.data.AppUsage
 import com.thekami.datamanager.data.AppUsageRepository
 import com.thekami.datamanager.data.Capabilities
@@ -102,7 +105,7 @@ fun AppsScreen(refreshKey: Int, period: UsagePeriod, selectPeriod: (UsagePeriod)
         )
     }) { padding ->
         LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding),
+            modifier = Modifier.fillMaxSize().padding(padding).wrapContentWidth().widthIn(max = ListMaxWidth).fillMaxWidth(),
             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {

@@ -10,9 +10,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -102,7 +104,14 @@ internal fun UsageTrend(points: List<UsagePoint>, networkName: String) {
                 Text(points.first().date, style = MaterialTheme.typography.labelSmall)
                 if (points.size > 1) Text(points.last().date, style = MaterialTheme.typography.labelSmall)
             }
-            Text(stringResource(R.string.chart_tap_hint), style = MaterialTheme.typography.bodySmall)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = { selected-- }, enabled = selected > 0) {
+                    Text(stringResource(R.string.chart_previous_day))
+                }
+                TextButton(onClick = { selected++ }, enabled = selected < points.lastIndex) {
+                    Text(stringResource(R.string.chart_next_day))
+                }
+            }
         }
     }
 }

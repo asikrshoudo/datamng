@@ -4,6 +4,7 @@ import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -51,6 +53,8 @@ import com.thekami.datamanager.data.UpdateInfo
 import com.thekami.datamanager.data.UsagePeriod
 import com.thekami.datamanager.openLink
 import com.thekami.datamanager.ui.StateCard
+import com.thekami.datamanager.ui.AdaptivePanels
+import com.thekami.datamanager.ui.ContentMaxWidth
 import com.thekami.datamanager.ui.UsageAccessCard
 import com.thekami.datamanager.ui.UsageRows
 import com.thekami.datamanager.ui.apps.AppIcon
@@ -109,21 +113,19 @@ fun HomeScreen(
             )
         }
     ) { padding ->
+        Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
         Column(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
+                .widthIn(max = ContentMaxWidth)
+                .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 16.dp)
         ) {
-            if (update != null) {
-                UpdateCard(update) { context.openLink(update.url) }
-                Spacer(Modifier.height(16.dp))
-            }
-
             if (state != HomeState.NeedsAccess) {
+                Text(stringResource(R.string.nav_overview), style = MaterialTheme.typography.headlineMedium)
+                Spacer(Modifier.height(4.dp))
                 PeriodPicker(period, onPeriodSelected)
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(12.dp))
             }
 
             when (val s = state) {
@@ -134,8 +136,15 @@ fun HomeScreen(
                     if (s.usage.reported == null) {
                         StateCard(stringResource(R.string.no_usage_title), stringResource(R.string.no_device_usage),
                             stringResource(R.string.retry)) { permissionTick++ }
-                    } else UsageSummary(s.usage, period)
-                    TopApp(period, refreshKey, repository, onOpenApp)
+                    } else AdaptivePanels(
+                        first = { modifier ->
+                            Column(modifier) {
+                                UsageSummary(s.usage, period)
+                                TopApp(period, refreshKey, repository, onOpenApp)
+                            }
+                        },
+                        second = { modifier -> Column(modifier) { UsageBreakdown(s.usage) } }
+                    )
                     if (s.usage.mobile == null && capabilities.needsPhoneStateForMobile &&
                         !capabilities.hasPhoneState()
                     ) {
@@ -146,6 +155,11 @@ fun HomeScreen(
                     }
                 }
             }
+            if (update != null) {
+                Spacer(Modifier.height(20.dp))
+                UpdateCard(update) { context.openLink(update.url) }
+            }
+        }
         }
     }
 }
@@ -221,7 +235,10 @@ private fun UsageSummary(usage: NetworkUsage, period: UsagePeriod) {
             }
         }
     }
-    Spacer(Modifier.height(16.dp))
+}
+
+@Composable
+private fun UsageBreakdown(usage: NetworkUsage) {
     Text(stringResource(R.string.usage_breakdown), style = MaterialTheme.typography.titleLarge)
     Spacer(Modifier.height(8.dp))
     Card(modifier = Modifier.fillMaxWidth()) {
@@ -229,7 +246,7 @@ private fun UsageSummary(usage: NetworkUsage, period: UsagePeriod) {
             UsageRows(usage)
         }
     }
-    if (reported != null && !usage.isComplete) {
+    if (!usage.isComplete) {
         Spacer(Modifier.height(8.dp))
         Text(stringResource(R.string.usage_partial_note), style = MaterialTheme.typography.bodySmall)
     }
@@ -252,7 +269,7 @@ private fun UpdateCard(update: UpdateInfo, onDownload: () -> Unit) {
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column {
+            Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.update_available), style = MaterialTheme.typography.titleSmall)
                 Text(
                     stringResource(R.string.update_version, update.versionName),

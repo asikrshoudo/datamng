@@ -12,6 +12,14 @@ Data Manager is TheKami’s Android internet usage dashboard. It reads Android�
 
 Android can delay recent network records and does not guarantee a full history. On Android 7–9, mobile usage requires optional phone permission and covers only the default SIM reported by Android. The app does not infer per-SIM, hotspot-only, or hourly measurements from aggregate totals. Scoped storage does not provide a complete device-wide view of documents, downloads, and other files.
 
+## Screens and input
+
+- Compact windows use bottom navigation. Wider windows use a navigation rail, two-panel Overview and Storage layouts, and readable maximum widths for long lists and charts. Panels stack when the available space or font scale calls for it.
+- Android TV and Google TV have a launcher entry and a separate remote-first interface for totals, app usage, seven-day history, and accessible storage volumes. Network features depend on whether the TV exposes Usage Access. Widgets and detailed app-storage management remain part of the touch/desktop interface.
+- Wear OS and Android Automotive are not dedicated targets. Fold posture, manufacturer-specific behavior, and Play device eligibility must be verified separately.
+
 ## Release smoke checks
 
 After the signed APK is published by the Release workflow, check Usage Access grant and revocation, network period changes, a History chart tap, per-app details and the Android settings shortcut, dark mode and large text, accessible SD storage, and widget resize/refresh. Try an Android 7 device for the storage API fallback and an Android 8+ device for per-app storage. The workflow bumps the installed version code; no signing changes are needed.
+
+For the adaptive update, also check compact portrait and landscape, split screen, a tablet, a folding emulator, and a resizable desktop window. Use keyboard focus to change the chart day. On a TV emulator or device, start the app from the TV launcher and verify D-pad traversal, scrolling and back without touch, then grant or deny Usage Access if settings are available.

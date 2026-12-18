@@ -4,6 +4,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -31,6 +34,7 @@ import com.thekami.datamanager.data.UpdateChecker
 import com.thekami.datamanager.data.UpdateInfo
 import com.thekami.datamanager.data.UpdateResult
 import com.thekami.datamanager.openLink
+import com.thekami.datamanager.ui.ListMaxWidth
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -69,6 +73,9 @@ fun SettingsScreen(onBack: () -> Unit) {
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .wrapContentWidth()
+                .widthIn(max = ListMaxWidth)
+                .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
         ) {
             SectionHeader("Updates")

@@ -43,7 +43,8 @@
     <string name="sort_mobile">Highest mobile data</string>
     <string name="usage_last_thirty_days">Last 30 days</string>
     <string name="usage_month">This month</string>
-    <string name="chart_tap_hint">Tap the chart to inspect a day. All values are listed below.</string>
+    <string name="chart_previous_day">Previous day</string>
+    <string name="chart_next_day">Next day</string>
     <string name="history_daily">Daily usage</string>
     <string name="history_granularity">Daily summaries from Android. Hourly detail and full history are not guaranteed.</string>
     <string name="history_no_records">Android did not return measurements for this network and period.</string>
@@ -84,4 +85,5 @@
     <string name="widget_top">Top visible app · %1$s</string>
     <string name="top_visible_app">Top visible app</string>
     <string name="app_view">View</string>
+    <string name="loading_measurements">Reading device measurements…</string>
 </resources>

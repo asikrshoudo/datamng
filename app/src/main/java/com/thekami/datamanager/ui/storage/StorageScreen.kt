@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
@@ -40,6 +42,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.thekami.datamanager.R
+import com.thekami.datamanager.ui.AdaptivePanels
+import com.thekami.datamanager.ui.ContentMaxWidth
+import com.thekami.datamanager.ui.ListMaxWidth
 import com.thekami.datamanager.data.AppSpace
 import com.thekami.datamanager.data.Capabilities
 import com.thekami.datamanager.data.SharedMedia
@@ -92,7 +97,8 @@ fun StorageScreen(refreshKey: Int, appsOpen: Boolean, setAppsOpen: (Boolean) -> 
         })
     }) { padding ->
         LazyColumn(
-            Modifier.fillMaxSize().padding(padding),
+            Modifier.fillMaxSize().padding(padding).wrapContentWidth()
+                .widthIn(max = if (appsOpen) ListMaxWidth else ContentMaxWidth).fillMaxWidth(),
             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -142,24 +148,32 @@ fun StorageScreen(refreshKey: Int, appsOpen: Boolean, setAppsOpen: (Boolean) -> 
                 }
             } else {
                 val snapshot = spaces
-                if (snapshot == null) item { LinearProgressIndicator(Modifier.fillMaxWidth()) } else {
-                    item {
-                        val volume = snapshot.internal
-                        if (volume != null) VolumeCard(volume, stringResource(R.string.storage_internal))
-                        else StateCard(stringResource(R.string.storage_internal), stringResource(R.string.usage_unavailable),
-                            stringResource(R.string.retry)) { retry++ }
-                    }
-                    if (snapshot.removable.isEmpty()) item {
-                        StateCard(stringResource(R.string.storage_removable), stringResource(R.string.storage_no_removable))
-                    } else items(snapshot.removable) { removable ->
-                        VolumeCard(removable, removable.name ?: stringResource(R.string.storage_removable))
-                    }
-                }
                 item {
-                    StateCard(stringResource(R.string.storage_apps), stringResource(R.string.storage_apps_note),
-                        stringResource(R.string.storage_open_apps)) { setAppsOpen(true) }
+                    AdaptivePanels(
+                        first = { modifier ->
+                            Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                if (snapshot == null) LinearProgressIndicator(Modifier.fillMaxWidth()) else {
+                                    val volume = snapshot.internal
+                                    if (volume != null) VolumeCard(volume, stringResource(R.string.storage_internal))
+                                    else StateCard(stringResource(R.string.storage_internal), stringResource(R.string.usage_unavailable),
+                                        stringResource(R.string.retry)) { retry++ }
+                                    if (snapshot.removable.isEmpty()) {
+                                        StateCard(stringResource(R.string.storage_removable), stringResource(R.string.storage_no_removable))
+                                    } else snapshot.removable.forEach { volumeSpace ->
+                                        VolumeCard(volumeSpace, volumeSpace.name ?: stringResource(R.string.storage_removable))
+                                    }
+                                }
+                            }
+                        },
+                        second = { modifier ->
+                            Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                StateCard(stringResource(R.string.storage_apps), stringResource(R.string.storage_apps_note),
+                                    stringResource(R.string.storage_open_apps)) { setAppsOpen(true) }
+                                if (snapshot != null) MediaCard(snapshot.media)
+                            }
+                        }
+                    )
                 }
-                if (snapshot != null) item { MediaCard(snapshot.media) }
             }
         }
     }

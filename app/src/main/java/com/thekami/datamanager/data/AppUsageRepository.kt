@@ -3,6 +3,7 @@ package com.thekami.datamanager.data
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
+import android.content.res.Configuration
 import java.text.Collator
 
 data class AppUsage(val uid: Int, val apps: List<InstalledApp>, val usage: NetworkUsage) {
@@ -26,7 +27,11 @@ internal fun installedLauncherApps(context: Context): List<InstalledApp> {
     val pm = context.packageManager
     val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
     val collator = Collator.getInstance()
-    return pm.queryIntentActivities(launcher, 0)
+    val tv = (context.resources.configuration.uiMode and Configuration.UI_MODE_TYPE_MASK) == Configuration.UI_MODE_TYPE_TELEVISION
+    val activities = pm.queryIntentActivities(launcher, 0) + if (tv) {
+        pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER), 0)
+    } else emptyList()
+    return activities
         .mapNotNull { it.activityInfo?.applicationInfo }
         .distinctBy { it.packageName }
         .map { InstalledApp(it, it.loadLabel(pm).toString()) }

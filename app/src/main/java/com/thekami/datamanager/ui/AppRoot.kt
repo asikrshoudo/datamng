@@ -3,11 +3,16 @@ package com.thekami.datamanager.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,6 +27,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.thekami.datamanager.R
 import com.thekami.datamanager.data.UpdateChecker
 import com.thekami.datamanager.data.UpdateInfo
@@ -73,15 +79,22 @@ fun AppRoot(refreshKey: Int) {
 
     if (showSettings) {
         SettingsScreen(onBack = { showSettings = false })
-    } else {
+    } else BoxWithConstraints(Modifier.fillMaxSize()) {
+        val useRail = maxWidth >= 600.dp && maxHeight >= 320.dp
+        fun select(item: Destination) {
+            if (item != destination) {
+                destination = item
+                selectedUid = null
+            }
+        }
         Scaffold(
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             bottomBar = {
-                NavigationBar {
+                if (!useRail) NavigationBar {
                     Destination.entries.forEach { item ->
                         NavigationBarItem(
                             selected = item == destination,
-                            onClick = { destination = item; selectedUid = null },
+                            onClick = { select(item) },
                             icon = { Icon(painterResource(item.icon), contentDescription = null) },
                             label = { Text(stringResource(item.title)) }
                         )
@@ -89,17 +102,29 @@ fun AppRoot(refreshKey: Int) {
                 }
             }
         ) { padding ->
-            Box(Modifier.padding(padding).consumeWindowInsets(padding)) {
-                destinationState.SaveableStateProvider(destination.name) {
-                    when (destination) {
-                        Destination.OVERVIEW -> HomeScreen(refreshKey, update, period, { period = it }, onOpenSettings = { showSettings = true }) {
-                            selectedUid = it
-                            destination = Destination.APPS
-                        }
-                        Destination.APPS -> AppsScreen(refreshKey, period, { period = it }, selectedUid) { selectedUid = it }
-                        Destination.HISTORY -> HistoryScreen(refreshKey)
-                        Destination.STORAGE -> StorageScreen(refreshKey, storageApps, { storageApps = it }, selectedStorageApp) {
-                            selectedStorageApp = it
+            Row(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
+                if (useRail) NavigationRail {
+                    Destination.entries.forEach { item ->
+                        NavigationRailItem(
+                            selected = item == destination,
+                            onClick = { select(item) },
+                            icon = { Icon(painterResource(item.icon), contentDescription = null) },
+                            label = { Text(stringResource(item.title)) }
+                        )
+                    }
+                }
+                Box(Modifier.weight(1f)) {
+                    destinationState.SaveableStateProvider(destination.name) {
+                        when (destination) {
+                            Destination.OVERVIEW -> HomeScreen(refreshKey, update, period, { period = it }, onOpenSettings = { showSettings = true }) {
+                                selectedUid = it
+                                destination = Destination.APPS
+                            }
+                            Destination.APPS -> AppsScreen(refreshKey, period, { period = it }, selectedUid) { selectedUid = it }
+                            Destination.HISTORY -> HistoryScreen(refreshKey)
+                            Destination.STORAGE -> StorageScreen(refreshKey, storageApps, { storageApps = it }, selectedStorageApp) {
+                                selectedStorageApp = it
+                            }
                         }
                     }
                 }
