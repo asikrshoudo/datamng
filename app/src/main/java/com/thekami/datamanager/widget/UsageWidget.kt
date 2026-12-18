@@ -176,7 +176,7 @@ open class UsageWidget : AppWidgetProvider() {
 class MediumUsageWidget : UsageWidget()
 class LargeUsageWidget : UsageWidget()
 
-private class WidgetBounds(options: Bundle, preset: WidgetSize) {
+private class WidgetBounds(private val options: Bundle, preset: WidgetSize) {
     private val defaultWidth = if (preset == WidgetSize.SMALL) 110 else 220
     private val defaultHeight = if (preset == WidgetSize.LARGE) 220 else 96
     private fun bound(key: String, fallback: Int) = options.getInt(key).takeIf { it > 0 }?.toFloat() ?: fallback.toFloat()
