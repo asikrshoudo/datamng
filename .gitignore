@@ -33,3 +33,9 @@ google-services.json
 
 # Android Profiling
 *.hprof
+
+# Signing - never commit
+*.jks
+*.keystore
+keystore.properties
+credentials.txt
