@@ -2,10 +2,8 @@
     <string name="appearance">Appearance</string>
     <string name="appearance_font">Font</string>
     <string name="appearance_theme">Color theme</string>
-    <string name="font_mixed">Bitcount headings · Ubuntu body</string>
     <string name="font_system">Android default</string>
     <string name="font_ubuntu">Ubuntu everywhere</string>
-    <string name="font_bitcount">Bitcount everywhere</string>
     <string name="theme_wallpaper">Wallpaper colors</string>
     <string name="theme_ocean">Ocean</string>
     <string name="theme_amethyst">Amethyst</string>

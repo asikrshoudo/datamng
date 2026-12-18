@@ -5,7 +5,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import com.thekami.datamanager.R
 
 internal enum class AppFont(val label: Int) {
-    MIXED(R.string.font_mixed), SYSTEM(R.string.font_system), UBUNTU(R.string.font_ubuntu), BITCOUNT(R.string.font_bitcount)
+    SYSTEM(R.string.font_system), UBUNTU(R.string.font_ubuntu)
 }
 
 internal enum class AppTheme(val label: Int) {

@@ -48,32 +48,26 @@ private val DarkColors = darkColorScheme(
 )
 
 private val Ubuntu = FontFamily(Font(R.font.ubuntu_regular), Font(R.font.ubuntu_bold, FontWeight.Bold))
-private val Bitcount = FontFamily(Font(R.font.bitcount))
 
 private fun typography(font: AppFont): Typography {
     val base = Typography()
-    val body = when (font) {
-        AppFont.SYSTEM -> return base
-        AppFont.BITCOUNT -> Bitcount
-        else -> Ubuntu
-    }
-    val heading = if (font == AppFont.MIXED) Bitcount else body
+    if (font == AppFont.SYSTEM) return base
     return Typography(
-        displayLarge = base.displayLarge.copy(fontFamily = heading),
-        displayMedium = base.displayMedium.copy(fontFamily = heading),
-        displaySmall = base.displaySmall.copy(fontFamily = heading),
-        headlineLarge = base.headlineLarge.copy(fontFamily = heading),
-        headlineMedium = base.headlineMedium.copy(fontFamily = heading),
-        headlineSmall = base.headlineSmall.copy(fontFamily = heading),
-        titleLarge = base.titleLarge.copy(fontFamily = heading),
-        titleMedium = base.titleMedium.copy(fontFamily = body),
-        titleSmall = base.titleSmall.copy(fontFamily = body),
-        bodyLarge = base.bodyLarge.copy(fontFamily = body),
-        bodyMedium = base.bodyMedium.copy(fontFamily = body),
-        bodySmall = base.bodySmall.copy(fontFamily = body),
-        labelLarge = base.labelLarge.copy(fontFamily = body),
-        labelMedium = base.labelMedium.copy(fontFamily = body),
-        labelSmall = base.labelSmall.copy(fontFamily = body)
+        displayLarge = base.displayLarge.copy(fontFamily = Ubuntu),
+        displayMedium = base.displayMedium.copy(fontFamily = Ubuntu),
+        displaySmall = base.displaySmall.copy(fontFamily = Ubuntu),
+        headlineLarge = base.headlineLarge.copy(fontFamily = Ubuntu),
+        headlineMedium = base.headlineMedium.copy(fontFamily = Ubuntu),
+        headlineSmall = base.headlineSmall.copy(fontFamily = Ubuntu),
+        titleLarge = base.titleLarge.copy(fontFamily = Ubuntu),
+        titleMedium = base.titleMedium.copy(fontFamily = Ubuntu),
+        titleSmall = base.titleSmall.copy(fontFamily = Ubuntu),
+        bodyLarge = base.bodyLarge.copy(fontFamily = Ubuntu),
+        bodyMedium = base.bodyMedium.copy(fontFamily = Ubuntu),
+        bodySmall = base.bodySmall.copy(fontFamily = Ubuntu),
+        labelLarge = base.labelLarge.copy(fontFamily = Ubuntu),
+        labelMedium = base.labelMedium.copy(fontFamily = Ubuntu),
+        labelSmall = base.labelSmall.copy(fontFamily = Ubuntu)
     )
 }
 
