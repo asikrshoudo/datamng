@@ -10,11 +10,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -27,6 +28,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -70,6 +72,7 @@ fun HistoryScreen(refreshKey: Int) {
     var days by rememberSaveable { mutableIntStateOf(7) }
     var retry by remember { mutableIntStateOf(0) }
     var network by rememberSaveable { mutableStateOf(Network.ALL) }
+    var expanded by rememberSaveable(days) { mutableStateOf(false) }
     val allowed = remember(refreshKey, retry) { capabilities.hasUsageAccess() }
     val history by produceState<List<Day>?>(null, Triple(days, refreshKey, retry)) {
         value = null
@@ -85,15 +88,15 @@ fun HistoryScreen(refreshKey: Int) {
     Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.nav_history)) }) }) { padding ->
         LazyColumn(
             Modifier.fillMaxSize().padding(padding).wrapContentWidth().widthIn(max = ListMaxWidth).fillMaxWidth(),
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (!allowed) item { UsageAccessCard() } else {
                 item {
                     Text(stringResource(R.string.history_daily), style = MaterialTheme.typography.titleLarge)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(days == 7, { days = 7 }, { Text(stringResource(R.string.usage_last_seven_days)) })
-                        FilterChip(days == 30, { days = 30 }, { Text(stringResource(R.string.usage_last_thirty_days)) })
+                        FilterChip(days == 7, { days = 7 }, { Text(stringResource(R.string.usage_last_seven_days)) }, shape = RoundedCornerShape(14.dp))
+                        FilterChip(days == 30, { days = 30 }, { Text(stringResource(R.string.usage_last_thirty_days)) }, shape = RoundedCornerShape(14.dp))
                     }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Network.entries.forEach { choice ->
@@ -118,20 +121,21 @@ fun HistoryScreen(refreshKey: Int) {
                                 stringResource(network.label)
                             )
                         }
-                        val peak = records.mapNotNull { network.bytes(it.usage) }.maxOrNull()?.coerceAtLeast(1L) ?: 1L
-                        items(records.asReversed(), key = { it.start }) { day ->
-                            val bytes = network.bytes(day.usage)
+                        item {
                             Card(Modifier.fillMaxWidth()) {
-                                Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                                    StatRow(dateFormat.format(Date(day.start)), formatUsage(bytes))
-                                    if (bytes != null) {
-                                        LinearProgressIndicator(
-                                            progress = { (bytes.toDouble() / peak).toFloat() },
-                                            modifier = Modifier.fillMaxWidth()
-                                        )
-                                        if (network == Network.ALL && !day.usage.isComplete) {
-                                            Text(stringResource(R.string.usage_reported), style = MaterialTheme.typography.labelSmall)
-                                        }
+                                Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                                    Text(stringResource(R.string.history_day_details), style = MaterialTheme.typography.titleMedium)
+                                    val visible = records.asReversed().let { if (expanded) it else it.take(3) }
+                                    visible.forEachIndexed { index, day ->
+                                        if (index > 0) HorizontalDivider()
+                                        val bytes = network.bytes(day.usage)
+                                        val value = formatUsage(bytes)
+                                        StatRow(dateFormat.format(Date(day.start)), if (bytes != null && network == Network.ALL && !day.usage.isComplete) {
+                                            stringResource(R.string.history_partial_value, value)
+                                        } else value)
+                                    }
+                                    if (records.size > 3) TextButton(onClick = { expanded = !expanded }) {
+                                        Text(if (expanded) stringResource(R.string.history_show_less) else stringResource(R.string.history_show_all, records.size))
                                     }
                                 }
                             }

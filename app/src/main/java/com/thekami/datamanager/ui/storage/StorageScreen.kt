@@ -5,6 +5,13 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -78,9 +85,9 @@ fun StorageScreen(refreshKey: Int, appsOpen: Boolean, setAppsOpen: (Boolean) -> 
                 if (Build.VERSION.SDK_INT >= 26 && allowed) repository.sharedMedia() else null)
         }
     }
-    val apps by produceState<List<AppSpace>?>(null, appsOpen, refreshKey, retry) {
+    val apps by produceState<List<AppSpace>?>(null, refreshKey, retry) {
         value = null
-        if (appsOpen && Build.VERSION.SDK_INT >= 26 && allowed) {
+        if (Build.VERSION.SDK_INT >= 26 && allowed) {
             value = withContext(Dispatchers.IO) { repository.appSpace() }
         }
     }
@@ -157,9 +164,7 @@ fun StorageScreen(refreshKey: Int, appsOpen: Boolean, setAppsOpen: (Boolean) -> 
                                     if (volume != null) VolumeCard(volume, stringResource(R.string.storage_internal))
                                     else StateCard(stringResource(R.string.storage_internal), stringResource(R.string.usage_unavailable),
                                         stringResource(R.string.retry)) { retry++ }
-                                    if (snapshot.removable.isEmpty()) {
-                                        StateCard(stringResource(R.string.storage_removable), stringResource(R.string.storage_no_removable))
-                                    } else snapshot.removable.forEach { volumeSpace ->
+                                    snapshot.removable.forEach { volumeSpace ->
                                         VolumeCard(volumeSpace, volumeSpace.name ?: stringResource(R.string.storage_removable))
                                     }
                                 }
@@ -169,6 +174,15 @@ fun StorageScreen(refreshKey: Int, appsOpen: Boolean, setAppsOpen: (Boolean) -> 
                             Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 StateCard(stringResource(R.string.storage_apps), stringResource(R.string.storage_apps_note),
                                     stringResource(R.string.storage_open_apps)) { setAppsOpen(true) }
+                                val largest = apps?.firstOrNull { it.total != null }
+                                if (largest != null) Card(onClick = { setAppsOpen(true); select(largest.key) }) {
+                                    ListItem(
+                                        leadingContent = { AppIcon(largest.apps.first()) },
+                                        headlineContent = { Text(largest.label) },
+                                        supportingContent = { Text(stringResource(R.string.storage_largest_app)) },
+                                        trailingContent = { Text(formatUsage(largest.total)) }
+                                    )
+                                }
                                 if (snapshot != null) MediaCard(snapshot.media)
                             }
                         }
@@ -186,13 +200,32 @@ private fun VolumeCard(volume: VolumeSpace, title: String) {
         Column(Modifier.padding(20.dp)) {
             Text(title, style = MaterialTheme.typography.titleLarge)
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                StorageRing(fraction, NumberFormat.getPercentInstance().format(fraction.toDouble()),
-                    stringResource(R.string.storage_used))
+                val percent = NumberFormat.getPercentInstance().format(fraction.toDouble())
+                if (volume.name == null) PhoneStorage(fraction, percent)
+                else StorageRing(fraction, percent, stringResource(R.string.storage_used))
             }
             StatRow(stringResource(R.string.storage_available), formatUsage(volume.available))
             StatRow(stringResource(R.string.storage_used), formatUsage(volume.used))
             StatRow(stringResource(R.string.storage_capacity), formatUsage(volume.total))
             if (volume.name == null) Text(stringResource(R.string.storage_partition_note), style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+@Composable
+private fun PhoneStorage(fraction: Float, percent: String) {
+    val frame = RoundedCornerShape(22.dp)
+    Box(Modifier.padding(vertical = 12.dp).size(width = 112.dp, height = 162.dp)
+        .border(2.dp, MaterialTheme.colorScheme.outline, frame).padding(7.dp)
+        .clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceVariant),
+        contentAlignment = Alignment.Center) {
+        if (fraction > 0f) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(fraction.coerceIn(0f, 1f))
+            .background(MaterialTheme.colorScheme.primaryContainer))
+        Box(Modifier.align(Alignment.TopCenter).padding(top = 6.dp).size(width = 24.dp, height = 3.dp)
+            .background(MaterialTheme.colorScheme.outline, RoundedCornerShape(2.dp)))
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(percent, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface)
+            Text(stringResource(R.string.storage_used), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface)
         }
     }
 }
@@ -218,9 +251,6 @@ private fun MediaCard(media: SharedMedia?) {
                     TextButton(onClick = { selectedIndex = index }) { StatRow(stringResource(label), formatUsage(quantities[index])) }
                 } else StatRow(stringResource(label), formatUsage(quantities[index]))
             }
-            StatRow(stringResource(R.string.storage_documents), formatUsage(null))
-            StatRow(stringResource(R.string.storage_downloads), formatUsage(null))
-            StatRow(stringResource(R.string.storage_other), formatUsage(null))
         }
     }
 }

@@ -5,10 +5,13 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationRail
@@ -19,6 +22,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -33,6 +39,10 @@ import com.thekami.datamanager.data.UpdateChecker
 import com.thekami.datamanager.data.UpdateInfo
 import com.thekami.datamanager.data.UpdateResult
 import com.thekami.datamanager.data.UsagePeriod
+import com.thekami.datamanager.data.AppUsage
+import com.thekami.datamanager.data.AppUsageRepository
+import com.thekami.datamanager.data.Capabilities
+import com.thekami.datamanager.data.NetStatsRepository
 import com.thekami.datamanager.ui.home.HomeScreen
 import com.thekami.datamanager.ui.apps.AppsScreen
 import com.thekami.datamanager.ui.history.HistoryScreen
@@ -48,6 +58,13 @@ private enum class Destination(val title: Int, val icon: Int) {
     STORAGE(R.string.nav_storage, R.drawable.ic_storage)
 }
 
+internal sealed interface AppSamples {
+    data object Loading : AppSamples
+    data object NeedsAccess : AppSamples
+    data object Unavailable : AppSamples
+    data class Ready(val apps: List<AppUsage>) : AppSamples
+}
+
 @Composable
 fun AppRoot(refreshKey: Int) {
     val context = LocalContext.current
@@ -59,6 +76,18 @@ fun AppRoot(refreshKey: Int) {
     var selectedStorageApp by rememberSaveable { mutableStateOf<String?>(null) }
     val destinationState = rememberSaveableStateHolder()
     var update by remember { mutableStateOf<UpdateInfo?>(null) }
+    val appContext = context.applicationContext
+    val capabilities = remember(appContext) { Capabilities(appContext) }
+    val appsRepository = remember(appContext) { AppUsageRepository(appContext, NetStatsRepository(appContext, capabilities)) }
+    var appsRetry by remember { mutableIntStateOf(0) }
+    val appSamples by key(period, refreshKey, appsRetry) {
+        produceState<AppSamples>(AppSamples.Loading) {
+            value = if (!capabilities.hasUsageAccess()) AppSamples.NeedsAccess else {
+                val entries = withContext(Dispatchers.IO) { appsRepository.usage(period) }
+                if (entries == null) AppSamples.Unavailable else AppSamples.Ready(entries)
+            }
+        }
+    }
 
     LaunchedEffect(Unit) {
         if (!UpdateChecker.installedFromPlay(context)) {
@@ -90,14 +119,17 @@ fun AppRoot(refreshKey: Int) {
         Scaffold(
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             bottomBar = {
-                if (!useRail) NavigationBar {
-                    Destination.entries.forEach { item ->
-                        NavigationBarItem(
-                            selected = item == destination,
-                            onClick = { select(item) },
-                            icon = { Icon(painterResource(item.icon), contentDescription = null) },
-                            label = { Text(stringResource(item.title)) }
-                        )
+                if (!useRail) Column {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer, tonalElevation = 0.dp) {
+                        Destination.entries.forEach { item ->
+                            NavigationBarItem(
+                                selected = item == destination,
+                                onClick = { select(item) },
+                                icon = { Icon(painterResource(item.icon), contentDescription = null) },
+                                label = { Text(stringResource(item.title), maxLines = 1) }
+                            )
+                        }
                     }
                 }
             }
@@ -116,11 +148,12 @@ fun AppRoot(refreshKey: Int) {
                 Box(Modifier.weight(1f)) {
                     destinationState.SaveableStateProvider(destination.name) {
                         when (destination) {
-                            Destination.OVERVIEW -> HomeScreen(refreshKey, update, period, { period = it }, onOpenSettings = { showSettings = true }) {
+                            Destination.OVERVIEW -> HomeScreen(refreshKey, update, period, { period = it }, appSamples,
+                                onPhonePermissionChanged = { appsRetry++ }, onOpenSettings = { showSettings = true }) {
                                 selectedUid = it
                                 destination = Destination.APPS
                             }
-                            Destination.APPS -> AppsScreen(refreshKey, period, { period = it }, selectedUid) { selectedUid = it }
+                            Destination.APPS -> AppsScreen(period, { period = it }, selectedUid, appSamples, { appsRetry++ }) { selectedUid = it }
                             Destination.HISTORY -> HistoryScreen(refreshKey)
                             Destination.STORAGE -> StorageScreen(refreshKey, storageApps, { storageApps = it }, selectedStorageApp) {
                                 selectedStorageApp = it

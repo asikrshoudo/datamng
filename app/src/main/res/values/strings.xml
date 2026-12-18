@@ -86,4 +86,15 @@
     <string name="top_visible_app">Top visible app</string>
     <string name="app_view">View</string>
     <string name="loading_measurements">Reading device measurements…</string>
+    <string name="top_visible_apps">Top visible apps</string>
+    <string name="no_top_apps">No measured app activity for this period.</string>
+    <string name="storage_largest_app">Largest measured app</string>
+    <string name="history_day_details">Daily breakdown</string>
+    <string name="history_partial_value">%1$s (partial)</string>
+    <string name="history_show_less">Show fewer days</string>
+    <string name="history_show_all">Show all %1$d days</string>
+    <string name="rate_play">Rate this app on Play Store</string>
+    <string name="rate_play_note">Opens Google Play if the listing is available</string>
+    <string name="share_usage">Share usage summary</string>
+    <string name="usage_share_line">%1$s: %2$s</string>
 </resources>
