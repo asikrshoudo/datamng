@@ -3,9 +3,6 @@ name: Play Bundle
 on:
   push:
     branches: [play]
-    paths-ignore:
-      - '**.md'
-      - 'LICENSE'
 
 permissions:
   contents: write
