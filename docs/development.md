@@ -14,7 +14,7 @@ Android Studio contributors can open the repository as an Android project. On a 
 
 ## Release process
 
-The single [Release workflow](../.github/workflows/release.yml) runs from `main`. Normal pushes publish one signed universal APK. To include a signed AAB for manual Play Console upload, run the same workflow manually from `main` with **Also build a signed Play App Bundle** enabled. Both assets then share the signing configuration and incremented `versionCode`; the Play display version only advances when building a bundle. The old `play` branch is retained for history, not releases.
+`main` is the only release branch. On a push to `main`, the single [Release workflow](../.github/workflows/release.yml) builds and verifies one signed universal APK and one signed AAB, then publishes both in the same GitHub Release. The assets share a signing configuration and an incremented `versionCode`; the APK is for sideloading and the AAB is for manual Play Console upload. There is no separate Play branch or release workflow.
 
 GitHub APKs show GitHub updates and repository actions. Installs identified by Android as Google Play use Play update checks and the rating action instead. Test Play behavior with an install from a Play testing track; sideloading doesn't exercise that path. Never commit signing credentials or `local.properties`.
 

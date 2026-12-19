@@ -3,12 +3,6 @@ name: Release
 on:
   push:
     branches: [main]
-  workflow_dispatch:
-    inputs:
-      include_play_bundle:
-        description: 'Also build a signed Play App Bundle'
-        type: boolean
-        default: false
 
 permissions:
   contents: write
@@ -26,8 +20,6 @@ jobs:
 
       - name: Bump version
         id: ver
-        env:
-          INCLUDE_PLAY: ${{ inputs.include_play_bundle }}
         run: |
           base=$(grep '^VERSION_BASE=' version.properties | cut -d= -f2)
           code=$(grep '^VERSION_CODE=' version.properties | cut -d= -f2)
@@ -38,10 +30,8 @@ jobs:
             echo '::error::versionCode exceeds the Google Play limit'
             exit 1
           fi
-          sed -i -e "s/^VERSION_CODE=.*/VERSION_CODE=$code/" version.properties
-          if [[ "$INCLUDE_PLAY" == true ]]; then
-            sed -i -e "s/^PLAY_RELEASE_COUNT=.*/PLAY_RELEASE_COUNT=$((play_count + 1))/" version.properties
-          fi
+          sed -i -e "s/^VERSION_CODE=.*/VERSION_CODE=$code/" \
+            -e "s/^PLAY_RELEASE_COUNT=.*/PLAY_RELEASE_COUNT=$((play_count + 1))/" version.properties
           name="$base.$code"
           if git ls-remote --exit-code --tags origin "refs/tags/v$name" >/dev/null 2>&1; then
             echo "::error::Tag v$name already exists"
@@ -63,7 +53,7 @@ jobs:
       - name: Run widget regression tests
         run: gradle :app:testDebugUnitTest --no-daemon --stacktrace
 
-      - name: Build and verify signed release
+      - name: Build and verify signed APK and AAB
         shell: bash
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -73,7 +63,6 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
           APK_VERSION: ${{ steps.ver.outputs.name }}
           PLAY_VERSION: ${{ steps.ver.outputs.play_name }}
-          INCLUDE_PLAY: ${{ inputs.include_play_bundle }}
         run: |
           for v in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
             if [ -z "${!v}" ]; then
@@ -120,14 +109,12 @@ jobs:
           done
           cp "$apk" "DataManager-v$APK_VERSION.apk"
 
-          if [[ "$INCLUDE_PLAY" == true ]]; then
-            gradle :app:bundleRelease -PdistributionChannel=play "-PappVersionName=$PLAY_VERSION" --no-daemon --stacktrace
-            bundle=app/build/outputs/bundle/release/app-release.aab
-            test -f "$bundle"
-            keytool -printcert -rfc -jarfile "$bundle" | grep -F -- '-----BEGIN CERTIFICATE-----' >/dev/null
-            jarsigner -verify "$bundle"
-            cp "$bundle" "DataManager-play-v$PLAY_VERSION.aab"
-          fi
+          gradle :app:bundleRelease -PdistributionChannel=play "-PappVersionName=$PLAY_VERSION" --no-daemon --stacktrace
+          bundle=app/build/outputs/bundle/release/app-release.aab
+          test -s "$bundle"
+          keytool -printcert -rfc -jarfile "$bundle" | grep -F -- '-----BEGIN CERTIFICATE-----' >/dev/null
+          jarsigner -verify "$bundle"
+          cp "$bundle" "DataManager-play-v$PLAY_VERSION.aab"
 
       - name: Commit version bump
         run: |
@@ -143,16 +130,11 @@ jobs:
           NAME: ${{ steps.ver.outputs.name }}
           PLAY_VERSION: ${{ steps.ver.outputs.play_name }}
           VERSION_CODE: ${{ steps.ver.outputs.code }}
-          INCLUDE_PLAY: ${{ inputs.include_play_bundle }}
         run: |
-          assets=("DataManager-v$NAME.apk")
-          notes="Signed universal APK (versionCode $VERSION_CODE)."
-          if [[ "$INCLUDE_PLAY" == true ]]; then
-            assets+=("DataManager-play-v$PLAY_VERSION.aab")
-            notes="$notes Signed Play App Bundle (Play version $PLAY_VERSION). Upload the AAB to Play Console manually."
-          fi
+          assets=("DataManager-v$NAME.apk" "DataManager-play-v$PLAY_VERSION.aab")
+          for asset in "${assets[@]}"; do test -s "$asset"; done
           gh release create "v$NAME" "${assets[@]}" \
             --target "$(git rev-parse HEAD)" \
             --title "Data Manager v$NAME" \
             --generate-notes \
-            --notes "$notes"
+            --notes "Signed universal APK and signed Play App Bundle (Play version $PLAY_VERSION; shared versionCode $VERSION_CODE). Upload the AAB to Play Console manually."
