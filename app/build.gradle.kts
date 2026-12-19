@@ -11,7 +11,8 @@ val versionProps = Properties().apply {
     rootProject.file("version.properties").inputStream().use { load(it) }
 }
 val appVersionCode = versionProps.getProperty("VERSION_CODE").toInt()
-val appVersionBase = versionProps.getProperty("VERSION_BASE")
+val appVersionName = providers.gradleProperty("appVersionName")
+    .orElse("${versionProps.getProperty("VERSION_BASE")}.$appVersionCode")
 val distributionChannel = providers.gradleProperty("distributionChannel").orElse("unknown")
 
 android {
@@ -23,7 +24,7 @@ android {
         minSdk = 24
         targetSdk = 36
         versionCode = appVersionCode
-        versionName = "$appVersionBase.$appVersionCode"
+        versionName = appVersionName.get()
         manifestPlaceholders["distributionChannel"] = distributionChannel.get()
     }
 

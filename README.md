@@ -24,7 +24,7 @@ Android can delay recent network records and does not guarantee a full history. 
 
 ## Release smoke checks
 
-Every branch push gets automatic build versioning. `main` keeps the APK release counter, `play` keeps the Play bundle counter, and other branches get a debug-only `versionCode` from the Branch Build workflow run number. Preview builds use no release signing secrets and do not publish a release. The preview version is set in CI, not committed back to the branch. Older branches must merge this workflow to use it.
+Use `main` and the single **Release** workflow. Each release publishes exactly two uploaded assets together: a signed APK for GitHub and a signed AAB for manual Play Console upload. Both use the same package, source commit, signing credentials, and automatically incremented `versionCode`. APK version names continue the `0.1.x` series; the AAB continues `1.0.2` through `1.0.10`, then `2.0.1`. The old `play` branch is retained for history but is no longer part of the release process.
 
 GitHub Actions marks its release APKs as GitHub builds. These APKs show GitHub updates, source, and star actions even when opened from a browser or Files. Installs identified by Android as Google Play show the Play rating action instead. Other unmarked installs show neither set of links. A GitHub APK copied to another device remains a GitHub build; Android cannot prove its original download URL.
 
