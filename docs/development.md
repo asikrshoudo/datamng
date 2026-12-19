@@ -1,0 +1,29 @@
+# Development and releases
+
+[Back to the README](../README.md)
+
+## Toolchain and source layout
+
+Data Manager uses Kotlin and Jetpack Compose. The release CI uses JDK 17, Gradle 8.13, and Android SDK 36. The app targets API 36 and supports API 24 and up. See the [version catalog](../gradle/libs.versions.toml) for library versions.
+
+Android Studio contributors can open the repository as an Android project. On a machine with the toolchain installed, `gradle :app:assembleDebug` builds a debug APK without release credentials.
+
+- [`app/src/main/java/com/thekami/datamanager/data/`](../app/src/main/java/com/thekami/datamanager/data) — Android network and storage stats, app metadata, and updates.
+- [`app/src/main/java/com/thekami/datamanager/ui/`](../app/src/main/java/com/thekami/datamanager/ui) — phone, tablet, and TV interfaces.
+- [`app/src/main/java/com/thekami/datamanager/widget/`](../app/src/main/java/com/thekami/datamanager/widget) — home-screen widget data and rendering.
+
+## Release process
+
+The single [Release workflow](../.github/workflows/release.yml) runs from `main`. It publishes two signed assets in one GitHub Release: the APK for sideloading and the AAB for manual Play Console upload. They share a source commit, package name, signing configuration, and automatically incremented `versionCode`. APK names follow the `0.1.x` series; AAB version names follow the Play sequence, such as `1.0.10` → `2.0.1`. The old `play` branch is retained for history, not releases.
+
+GitHub APKs show GitHub updates and repository actions. Installs identified by Android as Google Play use Play update checks and the rating action instead. Test Play behavior with an install from a Play testing track; sideloading doesn't exercise that path. Never commit signing credentials or `local.properties`.
+
+## Smoke-test checklist
+
+| Area | What to verify |
+| --- | --- |
+| Usage and permissions | Grant and revoke Usage Access, switch periods, inspect per-app data and a History chart point. Test the optional mobile permission and storage fallback on Android 7–9. |
+| Storage and widgets | Compare free space and used percentage, open the Android app-settings shortcut, and test with and without an accessible SD card. Add all three widget presets, test refresh and verify that the large-widget switches update only the large widget. |
+| Phone and tablet | Test portrait, landscape, dark mode, large text, and split screen. On a wide tablet, select an app and check the side-by-side details. Narrow the window and confirm the details still work. On a phone, Back from app details should restore the list position. |
+| TV and remote | Launch from the TV launcher. Navigate using D-pad only; focus should move without changing the selected page or period until Select is pressed. Verify app icons, app details and Back, and test granting or revoking Usage Access in the system panel. Storage should remain available independently. |
+| Data availability | Confirm a Wi-Fi-only TV ranks Apps by Wi-Fi usage. Check that unavailable days don't appear as zero-valued readings and that home-screen widgets remain readable in light and dark mode. |

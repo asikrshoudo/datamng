@@ -1,45 +1,52 @@
-# Data Manager
+<p align="center">
+  <img src="docs/assets/data-manager-logo.png" alt="Data Manager bird logo" width="112" height="112">
+</p>
 
-Data Manager is TheKami’s Android internet usage dashboard. It reads Android’s on-device network records and does not require an account or a connection to show usage.
+<h1 align="center">Data Manager</h1>
 
-## Dashboard
+<p align="center">See where your mobile data, Wi-Fi, and storage go.<br>Free and open source for Android, by <a href="https://thekami.tech/">TheKami</a>.</p>
 
-- **Overview:** Today, Yesterday, Last 7 Days, and This Month, with Wi-Fi, mobile, upload, download, and the top visible app when available.
-- **Apps:** launcher-visible apps with real icons, network sorting, and per-app details. Packages that share a UID can share a measurement.
-- **History:** interactive daily trends for the last 7 or 30 days. Missing measurements create gaps rather than zero-valued points.
-- **Storage:** internal data partition and accessible mounted removable volumes. On Android 8 and newer, Usage Access enables per-app storage ranking and shared-media totals when Android supplies them. Cache is already part of app data and is not counted twice.
-- **Widgets:** choose the fixed-size Daily total (2×1), Network summary (4×2), or Usage and storage (4×4) in the widget picker. The 4×4 sections are configurable under Settings → Widgets. If the launcher keeps the old 2×2 footprint, replace it with Daily total. Every size has manual refresh; Android schedules background refreshes, which are not real-time.
+<p align="center">
+  <a href="https://github.com/asikrshoudo/datamng/releases/latest"><img src="https://img.shields.io/github/v/release/asikrshoudo/datamng?label=Download%20APK" alt="Download the latest APK"></a>
+  <a href="https://github.com/asikrshoudo/datamng/actions/workflows/release.yml"><img src="https://github.com/asikrshoudo/datamng/actions/workflows/release.yml/badge.svg?branch=main" alt="Release workflow status"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
+</p>
 
-Android can delay recent network records and does not guarantee a full history. On Android 7–9, mobile usage requires optional phone permission and covers only the default SIM reported by Android. The app does not infer per-SIM, hotspot-only, or hourly measurements from aggregate totals. Scoped storage does not provide a complete device-wide view of documents, downloads, and other files.
+## Download and get started
 
-## Screens and input
+1. Open the **[latest GitHub Release](https://github.com/asikrshoudo/datamng/releases/latest)** and download `DataManager-v*.apk` from **Assets**. The `.aab` is for Play Console, not direct installation.
+2. Install the APK on Android 7.0 or newer. On Android TV or Google TV, use the same APK and open Data Manager from the TV launcher.
+3. In the app, select **Open settings** and enable **Usage Access** for Data Manager. This lets the app read Android's network statistics. Basic storage capacity and free space still work without it.
 
-- Appearance settings control the font and palette. Ubuntu is the default when no preference is saved. Phones use a solid bottom bar; wider windows use the navigation rail. The font license files are bundled alongside the app.
-- Storage opens with a compact overview; choose an internal or mounted removable volume, app storage, or shared media for details. History's daily breakdown also opens as a separate view.
-- Play Store installs check for updates automatically using Google Play. Verify results from a build actually installed through a Play track; a sideload does not exercise the Play update path.
+Older builds are available in [release history](https://github.com/asikrshoudo/datamng/releases).
 
-- Compact windows use bottom navigation. Wider windows use a navigation rail, two-panel Overview and Storage layouts, and readable maximum widths for long lists and charts. Panels stack when the available space or font scale calls for it.
-- Android TV and Google TV have a launcher entry and a separate remote-first interface for totals, app usage, seven-day history, and accessible storage volumes. Network features depend on whether the TV exposes Usage Access. Widgets and detailed app-storage management remain part of the touch/desktop interface.
-- Wear OS and Android Automotive are not dedicated targets. Fold posture, manufacturer-specific behavior, and Play device eligibility must be verified separately.
+## Features
 
-## Release smoke checks
-
-Use `main` and the single **Release** workflow. Each release publishes exactly two uploaded assets together: a signed APK for GitHub and a signed AAB for manual Play Console upload. Both use the same package, source commit, signing credentials, and automatically incremented `versionCode`. APK version names continue the `0.1.x` series; the AAB continues `1.0.2` through `1.0.10`, then `2.0.1`. The old `play` branch is retained for history but is no longer part of the release process.
-
-GitHub Actions marks its release APKs as GitHub builds. These APKs show GitHub updates, source, and star actions even when opened from a browser or Files. Installs identified by Android as Google Play show the Play rating action instead. Other unmarked installs show neither set of links. A GitHub APK copied to another device remains a GitHub build; Android cannot prove its original download URL.
-
-After the signed APK is published by the Release workflow, check Usage Access grant and revocation, network period changes, a History chart tap, per-app details and the Android settings shortcut, dark mode and large text, accessible SD storage, and widget resize/refresh. Try an Android 7 device for the storage API fallback and an Android 8+ device for per-app storage. The workflow bumps the installed version code; no signing changes are needed.
-
-For the adaptive update, also check compact portrait and landscape, split screen, a tablet, a folding emulator, and a resizable desktop window. Use keyboard focus to change the chart day. On a TV emulator or device, start the app from the TV launcher and verify D-pad traversal, scrolling and back without touch, then grant or deny Usage Access if settings are available.
-
-For widgets, add all three presets in light and dark mode and check that the launcher doesn't offer resize handles. Tap refresh repeatedly, revoke Usage Access, and test the Large Widget settings with and without an accessible SD card. Check that switches affect existing large widgets immediately and do not change small or medium ones.
-
-### TV and large-screen behavior audit
-
-| Behavior | What to verify on device |
+| Area | What you can see |
 | --- | --- |
-| TV app icons and details | Open Apps, check installed icons (including TV-only launchers), select an app, then back out. Confirm the Apps list stays at its previous scroll position and the rail regains focus. |
-| TV focus vs. selection | Move the D-pad without pressing Select. The focus outline should move, while the active page/period remains highlighted. Confirm the first and last items are reachable without being cropped. |
-| TV permissions | Grant or revoke Usage Access from the TV settings panel, then close it. The usage screen should refresh even on TVs where the panel only takes window focus. Storage should remain available independently. |
-| TV measurements | Compare a Wi-Fi-only TV's Apps ordering with its displayed Wi-Fi totals. Check Storage free space and used percentage, and check that unavailable days aren't drawn as bars in History. |
-| Tablet and phone | On a wide tablet, select an app and verify list and details are side by side. Narrow the window: the detail should occupy its own screen. On phone, open an app near the bottom of a long list and verify Back restores the list position. |
+| **Overview** | Wi-Fi and mobile totals, uploads and downloads, and top visible apps for Today, Yesterday, Last 7 Days, or This Month. |
+| **Apps** | Usage rankings with installed app icons, sorting by network, and per-app details. On wide screens the list and details can sit side by side. |
+| **History** | Interactive daily charts for 7 or 30 days on phones and tablets. Missing data appears as a gap, not zero. |
+| **Storage** | Capacity and free space for internal and accessible removable volumes. On Android 8+, Usage Access can also show per-app code, data and cache sizes, plus shared media totals. |
+| **Widgets** | Fixed **2×1 Daily total**, **4×2 Network summary**, and **4×4 Usage and storage** presets. Configure the large widget under **Settings → Widgets**. |
+| **Android TV** | Remote-friendly Overview, Apps, seven-day History, and Storage. Usage figures depend on the TV's support for Usage Access. |
+
+The app supports light and dark mode, wallpaper colors on supported devices, and themed launcher icons on supported Android 13+ launchers.
+
+### What Android can measure
+
+Android can delay or limit usage history. Apps that share an Android UID can share a reading, and some apps aren't visible to the launcher. On Android 7–9, mobile readings require optional phone permission and cover only the default SIM. Data Manager doesn't infer per-SIM, hotspot-only, or hourly measurements. Storage figures describe the volumes Android exposes, not necessarily the full capacity printed on the device. Android Auto, Android Automotive, and Wear OS aren't dedicated targets.
+
+## Privacy
+
+Usage and storage readings are processed on the device. No account is required, and those features work offline. Update checks and external links may use the internet. See the [Privacy Policy](https://blog.thekami.tech/posts/data-manager-privacy-policy/) and [Terms of Service](https://blog.thekami.tech/posts/data-manager-terms/).
+
+## Contribute
+
+- **[Report a bug or suggest a feature](https://github.com/asikrshoudo/datamng/issues/new).** For bugs, include your Data Manager version, device model, Android version, steps to reproduce, and what you expected. Remove sensitive details from screenshots or logs.
+- **Send a pull request against `main`.** Keep changes focused and describe which device sizes or input methods you tested. See [build and release notes](docs/development.md) for the toolchain and smoke-test checklist.
+- **[Join the community on Discord](https://www.thekami.tech/discord)** or star the repository if it helps you.
+
+## License
+
+Data Manager is available under the [MIT License](LICENSE). The bundled Ubuntu fonts use the [Ubuntu Font License](app/src/main/assets/font-licenses/Ubuntu-UFL.txt).
