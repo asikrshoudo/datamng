@@ -258,13 +258,13 @@ private fun DistributionLinks(distribution: Distribution) {
 @Composable
 private fun CommunityLinks() {
     val context = LocalContext.current
-    val links = listOf("Discord" to Links.DISCORD, "Instagram" to Links.INSTAGRAM, "Facebook" to Links.FACEBOOK,
-        stringResource(R.string.settings_donate) to Links.DONATE).filter { it.second.isNotBlank() }
+    val links = listOf(R.string.community_discord to Links.DISCORD, R.string.community_instagram to Links.INSTAGRAM,
+        R.string.community_facebook to Links.FACEBOOK, R.string.settings_donate to Links.DONATE).filter { it.second.isNotBlank() }
     if (links.isEmpty()) return
     SettingsGroup(R.string.settings_community) {
         links.forEachIndexed { index, (name, url) ->
             if (index > 0) SettingsDivider()
-            SettingsRow(name, icon = R.drawable.ic_link) { context.openLink(url) }
+            SettingsRow(stringResource(name), icon = R.drawable.ic_link) { context.openLink(url) }
         }
     }
 }

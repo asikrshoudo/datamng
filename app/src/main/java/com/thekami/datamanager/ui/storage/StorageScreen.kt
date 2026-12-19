@@ -48,6 +48,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -195,7 +196,7 @@ private fun VolumeCard(volume: VolumeSpace, title: String) {
         Column(Modifier.padding(20.dp)) {
             Text(title, style = MaterialTheme.typography.titleLarge)
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                val percent = NumberFormat.getPercentInstance().format(fraction.toDouble())
+                val percent = NumberFormat.getPercentInstance(LocalConfiguration.current.locales[0]).format(fraction.toDouble())
                 if (volume.name == null) PhoneStorage(fraction, percent)
                 else StorageRing(fraction, percent, stringResource(R.string.storage_used))
             }

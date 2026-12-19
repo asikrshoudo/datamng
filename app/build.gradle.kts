@@ -60,6 +60,14 @@ android {
     buildFeatures {
         compose = true
     }
+
+    lint {
+        // Play supplies additional translations after build; this lane validates the source and RTL conventions.
+        if (providers.gradleProperty("localizationValidation").isPresent) {
+            checkOnly.addAll(listOf("HardcodedText", "StringFormatInvalid", "StringFormatMatches",
+                "RtlEnabled", "RtlHardcoded", "RtlSymmetry"))
+        }
+    }
 }
 
 kotlin {

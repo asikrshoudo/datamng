@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Data Manager</string>
+    <string name="app_name" translatable="false">Data Manager</string>
     <string name="settings">Settings</string>
     <string name="back">Back</string>
     <string name="usage_access_title">Usage access needed</string>
@@ -102,4 +102,87 @@
     <string name="open_latest_release">Open latest release on GitHub</string>
     <string name="share_usage">Share usage summary</string>
     <string name="usage_share_line">%1$s: %2$s</string>
+
+    <string name="appearance">Appearance</string>
+    <string name="appearance_font">Font</string>
+    <string name="appearance_theme">Color theme</string>
+    <string name="appearance_extra_animations">Extra animations</string>
+    <string name="font_system">Android default</string>
+    <string name="font_ubuntu">Ubuntu everywhere</string>
+    <string name="theme_wallpaper">Wallpaper colors</string>
+    <string name="theme_ocean">Ocean</string>
+    <string name="theme_amethyst">Amethyst</string>
+    <string name="theme_forest">Forest</string>
+    <string name="settings_home_screen">Home screen</string>
+    <string name="settings_widgets">Widgets</string>
+    <string name="settings_widgets_note">Home screen presets: 2×1, 4×2 and 4×4</string>
+    <string name="widget_picker_tip">To add a widget, open your launcher’s widget picker and look for Data Manager.</string>
+    <string name="settings_app_updates">App and updates</string>
+    <string name="settings_version">Version</string>
+    <string name="settings_updates">Updates</string>
+    <string name="whats_new">What’s new</string>
+    <string name="whats_new_version">What’s new in %1$s</string>
+    <string name="release_notes_unavailable">This version does not include in-app release notes.</string>
+    <!-- %1$s is one already-localized entry in the release notes. -->
+    <string name="release_note_bullet" translatable="false">• %1$s</string>
+    <string name="release_note_removable_storage">Connected SD cards and other removable drives show a capacity bar beneath internal storage.</string>
+    <string name="release_note_splash">Added a branded startup screen and refreshed the storage icons.</string>
+    <string name="release_note_languages">Data Manager now follows the Android language setting with Japanese and Russian translations and an English fallback.</string>
+    <string name="update_dialog_title">Update available</string>
+    <string name="update_later">Later</string>
+    <string name="update_unknown_source">Automatic updates are available for GitHub releases and Google Play installs.</string>
+    <string name="settings_community">Community</string>
+    <string name="community_discord" translatable="false">Discord</string>
+    <string name="community_instagram" translatable="false">Instagram</string>
+    <string name="community_facebook" translatable="false">Facebook</string>
+    <string name="settings_download">Download v%1$s</string>
+    <string name="settings_links">Links</string>
+    <string name="settings_legal">Legal &amp; about</string>
+    <string name="privacy_policy">Privacy Policy</string>
+    <string name="terms_of_service">Terms of Service</string>
+    <string name="official_website">Official website</string>
+    <string name="official_domain" translatable="false">thekami.tech</string>
+    <string name="settings_donate">Donate</string>
+    <string name="settings_storage_rows">Storage rows</string>
+    <string name="play_update_available">An update is available on Google Play</string>
+    <string name="play_update_managed">Updates are managed by Google Play</string>
+    <string name="open_google_play">Open Google Play</string>
+    <string name="check_version">Check version</string>
+    <string name="storage_free_summary">%1$s free</string>
+    <string name="storage_used_of_capacity">%1$s of %2$s used</string>
+    <plurals name="storage_listed_apps">
+        <item quantity="one">%1$d app listed</item>
+        <item quantity="other">%1$d apps listed</item>
+    </plurals>
+
+    <string name="widget_no_value">—</string>
+    <string name="widget_today_partial">Today · partial</string>
+    <string name="widget_partial_short">Partial</string>
+    <!-- TalkBack: %1$s is formatted usage or “Unavailable”; %2$s is the period/status label. -->
+    <string name="widget_total_description">%1$s · %2$s</string>
+    <string name="widget_refresh">Refresh Data Manager</string>
+    <string name="widget_picker_small">Daily total</string>
+    <string name="widget_picker_medium">Network summary</string>
+    <string name="widget_picker_large">Usage and storage</string>
+    <string name="widget_refreshing">Refreshing Data Manager</string>
+    <string name="widget_updated">Updated %1$s</string>
+    <string name="widget_history_unavailable">History unavailable</string>
+    <plurals name="widget_history_description">
+        <item quantity="one">Seven-day usage chart, %d day measured</item>
+        <item quantity="other">Seven-day usage chart, %d days measured</item>
+    </plurals>
+    <string name="widget_sd_card">SD card</string>
+    <string name="widget_used_percent">%1$s used</string>
+    <string name="widget_settings_title">Large widget sections</string>
+    <string name="widget_active_instances">Active widgets</string>
+    <string name="widget_instance">%1$s · #%2$d</string>
+    <string name="widget_color">Colors</string>
+    <string name="widget_color_wallpaper">Wallpaper colors</string>
+    <string name="widget_branded_icon">Full-color logo</string>
+    <string name="widget_larger_text">Larger numbers</string>
+    <string name="widget_bold_text">Bolder numbers</string>
+    <string name="widget_settings_chart">Show Last 7 Days Chart</string>
+    <string name="widget_settings_storage">Show Storage Section</string>
+    <string name="widget_settings_internal">Show Internal Storage</string>
+    <string name="widget_settings_sd">Show SD Card</string>
 </resources>

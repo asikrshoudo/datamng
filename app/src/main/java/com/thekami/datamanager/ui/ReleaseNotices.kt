@@ -60,7 +60,7 @@ internal fun ReleaseNotices(offer: UpdateOffer?, showNotes: Boolean, onNotesClos
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (notes.isEmpty()) Text(stringResource(R.string.release_notes_unavailable))
-                    else notes.forEach { Text("• $it") }
+                    else notes.forEach { Text(stringResource(R.string.release_note_bullet, it)) }
                 }
             },
             confirmButton = { TextButton(onClick = ::close) { Text(stringResource(android.R.string.ok)) } }

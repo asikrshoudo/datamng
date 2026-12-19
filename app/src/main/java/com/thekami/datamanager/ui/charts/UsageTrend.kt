@@ -33,8 +33,10 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.LayoutDirection
 import com.thekami.datamanager.R
 import com.thekami.datamanager.ui.formatUsage
 import kotlin.math.roundToInt
@@ -52,15 +54,17 @@ internal fun UsageTrend(points: List<UsagePoint>, networkName: String) {
     val line = MaterialTheme.colorScheme.primary
     val grid = MaterialTheme.colorScheme.outlineVariant
     val surface = MaterialTheme.colorScheme.surface
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(networkName, style = MaterialTheme.typography.labelLarge)
             Text(formatUsage(points[selected].bytes), style = MaterialTheme.typography.headlineMedium)
             Text(points[selected].date, style = MaterialTheme.typography.bodySmall)
-            Canvas(Modifier.fillMaxWidth().height(144.dp).graphicsLayer { alpha = opacity.value }.pointerInput(points) {
+            Canvas(Modifier.fillMaxWidth().height(144.dp).graphicsLayer { alpha = opacity.value }.pointerInput(points, rtl) {
                 detectTapGestures { position ->
                     val inset = 8.dp.toPx()
-                    selected = (((position.x - inset) / (size.width - 2 * inset).coerceAtLeast(1f)) *
+                    val x = if (rtl) size.width - position.x else position.x
+                    selected = (((x - inset) / (size.width - 2 * inset).coerceAtLeast(1f)) *
                         points.lastIndex).roundToInt().coerceIn(points.indices)
                 }
             }) {
@@ -71,7 +75,10 @@ internal fun UsageTrend(points: List<UsagePoint>, networkName: String) {
                     val y = inset + (floor - inset) * row / 3f
                     drawLine(grid, Offset(inset, y), Offset(size.width - inset, y))
                 }
-                fun x(index: Int) = inset + index * step
+                fun x(index: Int): Float {
+                    val position = inset + index * step
+                    return if (rtl) size.width - position else position
+                }
                 val positions = points.mapIndexed { index, p ->
                     p.bytes?.let { Offset(x(index), floor - ((it.toDouble() / peak) * (floor - inset)).toFloat()) }
                 }

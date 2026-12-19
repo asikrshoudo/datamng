@@ -7,9 +7,10 @@ import android.graphics.Paint
 import android.graphics.Path
 
 internal object WidgetGraphics {
-    fun chart(values: List<Long?>, accent: Int, track: Int): Bitmap {
+    fun chart(values: List<Long?>, accent: Int, track: Int, rtl: Boolean): Bitmap {
         val bitmap = Bitmap.createBitmap(600, 120, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
+        if (rtl) canvas.scale(-1f, 1f, bitmap.width / 2f, 0f)
         val floor = 114f
         val peak = (values.filterNotNull().maxOrNull() ?: 0L).coerceAtLeast(1L)
         val step = 582f / (values.size - 1).coerceAtLeast(1)

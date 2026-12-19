@@ -45,10 +45,12 @@ internal class WidgetRenderer(
     private val colors get() = if ((context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
         Configuration.UI_MODE_NIGHT_YES) night else day
     private val hostTint = Build.VERSION.SDK_INT >= 31
+    private val locale get() = context.resources.configuration.locales[0]
+    private val rtl get() = context.resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
     private fun ink(role: androidx.compose.ui.graphics.Color) = if (hostTint) Color.WHITE else role.toArgb()
     private val track get() = if (hostTint) 0x40FFFFFF else colors.outlineVariant.toArgb()
     private val graph by lazy { data.history?.takeIf { values -> values.any { it != null } }
-        ?.let { WidgetGraphics.chart(it, ink(colors.primary), track) } }
+        ?.let { WidgetGraphics.chart(it, ink(colors.primary), track, rtl) } }
     private val internalRing by lazy { data.internal?.let { WidgetGraphics.ring(fraction(it), ink(colors.primary), track) } }
     private val sdRing by lazy { data.sd?.let { WidgetGraphics.ring(fraction(it), ink(colors.tertiary), track) } }
     private val legacyMark by lazy {
@@ -102,7 +104,8 @@ internal class WidgetRenderer(
         }
         views.value(R.id.widget_total, format(reported?.total), totalSize + boost)
         val totalDescription = reported?.let { format(it.total) } ?: context.getString(R.string.usage_unavailable)
-        views.setContentDescription(R.id.widget_total, "$totalDescription · ${context.getString(label)}")
+        views.setContentDescription(R.id.widget_total, context.getString(R.string.widget_total_description,
+            totalDescription, context.getString(label)))
         views.setTextViewText(R.id.widget_label, context.getString(if (size == WidgetSize.SMALL && profile.tight) R.string.usage_today else label))
         if (size == WidgetSize.SMALL && profile.tight && reported != null && today?.isComplete != true) {
             views.setTextViewText(R.id.widget_label, context.getString(R.string.widget_partial_short))
@@ -163,7 +166,7 @@ internal class WidgetRenderer(
         views.visible(percentId, ring != null)
         if (ring != null && volume != null) {
             views.setImageViewBitmap(ringId, ring)
-            val percentage = NumberFormat.getPercentInstance().format(fraction(volume).toDouble())
+            val percentage = NumberFormat.getPercentInstance(locale).format(fraction(volume).toDouble())
             views.setTextViewText(percentId, percentage)
             views.setContentDescription(percentId, context.getString(R.string.widget_used_percent, percentage))
         }

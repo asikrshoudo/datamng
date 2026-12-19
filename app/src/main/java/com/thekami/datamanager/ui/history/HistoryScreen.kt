@@ -35,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.thekami.datamanager.R
@@ -92,7 +93,8 @@ fun HistoryScreen(refreshKey: Int, details: Boolean, showDetails: (Boolean) -> U
         }
     }
     val records = history
-    val dateFormat = remember { DateFormat.getDateInstance(DateFormat.MEDIUM) }
+    val locale = LocalConfiguration.current.locales[0]
+    val dateFormat = remember(locale) { DateFormat.getDateInstance(DateFormat.MEDIUM, locale) }
     val overviewList = rememberLazyListState()
     val detailsList = rememberLazyListState()
     Scaffold(topBar = { DashboardTopBar(

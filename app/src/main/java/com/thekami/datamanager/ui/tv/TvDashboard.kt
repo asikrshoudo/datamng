@@ -49,6 +49,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -108,6 +110,8 @@ private data class TvData(
 fun TvDashboard(refreshKey: Int) {
     val activity = LocalContext.current
     val windowWidth = LocalConfiguration.current.screenWidthDp
+    val locale = LocalConfiguration.current.locales[0]
+    val dateFormat = remember(locale) { DateFormat.getDateInstance(DateFormat.DEFAULT, locale) }
     val sidePadding = (windowWidth * 0.045f).coerceIn(16f, 48f).dp
     val railWidth = (windowWidth * 0.21f).coerceIn(144f, 224f).dp
     val context = activity.applicationContext
@@ -225,7 +229,7 @@ fun TvDashboard(refreshKey: Int) {
                         page == Page.HISTORY -> {
                             item { TvHistoryOverview(snapshot.history.map { it.second.tvTotal(cellular) }.asReversed()) }
                             items(snapshot.history, key = { it.first }) { (date, usage) ->
-                            TvPanel(DateFormat.getDateInstance().format(Date(date)), focusable = true) {
+                            TvPanel(dateFormat.format(Date(date)), focusable = true) {
                                 TvMetric(R.string.usage_reported, usage.tvTotal(cellular))
                             }
                         }
@@ -319,7 +323,7 @@ private fun TvOverview(usage: NetworkUsage?, cellular: Boolean, period: UsagePer
 @Composable
 private fun TvVolumeCard(volume: VolumeSpace) {
     val used = (volume.used.toDouble() / volume.total).toFloat().coerceIn(0f, 1f)
-    val percent = java.text.NumberFormat.getPercentInstance().format(used.toDouble())
+    val percent = java.text.NumberFormat.getPercentInstance(LocalConfiguration.current.locales[0]).format(used.toDouble())
     val colors = MaterialTheme.colorScheme
     val shape = androidx.compose.foundation.shape.RoundedCornerShape(99.dp)
     TvPanel(volume.name ?: stringResource(R.string.storage_internal), focusable = true) {
@@ -341,6 +345,7 @@ private fun TvVolumeCard(volume: VolumeSpace) {
 @Composable
 private fun TvHistoryOverview(values: List<Long?>) {
     val accent = MaterialTheme.colorScheme.primary
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val peak = values.filterNotNull().maxOrNull()
     TvPanel(stringResource(R.string.usage_last_seven_days)) {
         if (peak == null) Text(stringResource(R.string.history_no_records)) else {
@@ -349,7 +354,7 @@ private fun TvHistoryOverview(values: List<Long?>) {
                 val barWidth = (space * 0.42f).coerceAtMost(34.dp.toPx())
                 values.forEachIndexed { index, bytes ->
                     if (bytes != null) {
-                        val center = space * (index + 0.5f)
+                        val center = space * ((if (rtl) values.lastIndex - index else index) + 0.5f)
                         val bar = ((bytes.toDouble() / peak.coerceAtLeast(1L)).toFloat() * size.height).coerceAtLeast(2.dp.toPx())
                         drawRoundRect(accent, Offset(center - barWidth / 2, size.height - bar), Size(barWidth, bar), CornerRadius(3.dp.toPx()))
                     }

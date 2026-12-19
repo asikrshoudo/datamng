@@ -1,8 +1,8 @@
 <resources>
     <integer name="release_notes_version_code">23</integer>
     <string-array name="release_notes">
-        <item>Connected SD cards and other removable drives show a capacity bar beneath internal storage.</item>
-        <item>Added a branded startup screen and refreshed the storage icons.</item>
-        <item>Data Manager now follows the Android language setting with Japanese and Russian translations and an English fallback.</item>
+        <item>@string/release_note_removable_storage</item>
+        <item>@string/release_note_splash</item>
+        <item>@string/release_note_languages</item>
     </string-array>
 </resources>
