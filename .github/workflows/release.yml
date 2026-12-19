@@ -74,6 +74,26 @@ jobs:
           gradle :app:assembleRelease -PdistributionChannel=github --no-daemon --stacktrace
           apk=app/build/outputs/apk/release/app-release.apk
           test -f "$apk"
+          # Match the standalone v0.1.16 APK: no split filters and all four native ABIs.
+          python3 - "$apk" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+          from zipfile import ZipFile
+
+          apk = Path(sys.argv[1])
+          metadata = json.loads(apk.with_name("output-metadata.json").read_text())
+          outputs = metadata["elements"]
+          if len(outputs) != 1 or outputs[0].get("filters") != [] or outputs[0].get("outputFile") != apk.name:
+              sys.exit("Expected one standalone release APK with no split filters.")
+
+          with ZipFile(apk) as archive:
+              abis = {path.split("/")[1] for path in archive.namelist() if path.startswith("lib/") and path.endswith(".so")}
+          expected = {"arm64-v8a", "armeabi-v7a", "x86", "x86_64"}
+          if missing := expected - abis:
+              sys.exit(f"Universal APK is missing native ABIs: {', '.join(sorted(missing))}")
+          print(f"Standalone APK ABIs: {', '.join(sorted(abis))}")
+          PY
           apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
           "$apksigner" verify --verbose "$apk"
           cp "$apk" "DataManager-v$APK_VERSION.apk"
