@@ -9,9 +9,9 @@ import android.widget.Toast
 /** Leave a value empty and it will not be shown in the app. */
 object Links {
     const val WEBSITE = "https://thekami.tech/"
-    const val PRIVACY_POLICY = "https://blog.thekami.tech/posts/data-manager-privacy-policy/"
-    const val TERMS_OF_SERVICE = "https://blog.thekami.tech/posts/data-manager-terms/"
-    const val DISCORD = "https://www.thekami.tech/discord"
+    const val PRIVACY_POLICY = "https://blog.thekami.tech/posts/data-manager-privacy-policy"
+    const val TERMS_OF_SERVICE = "https://blog.thekami.tech/posts/data-manager-terms"
+    const val DISCORD = "https://www.thekami.tech/discord/"
     const val INSTAGRAM = ""
     const val FACEBOOK = ""
     const val DONATE = ""
