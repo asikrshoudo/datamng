@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/data-manager-logo.png" alt="Data Manager bird logo" width="112" height="112">
+  <img src="docs/assets/data-manager-logo.svg" alt="Data Manager bird logo" width="112" height="112">
 </p>
 
 <h1 align="center">Data Manager</h1>
