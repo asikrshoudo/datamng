@@ -1,8 +1,8 @@
 <resources>
-    <integer name="release_notes_version_code">22</integer>
+    <integer name="release_notes_version_code">23</integer>
     <string-array name="release_notes">
-        <item>Refined Material 3 surfaces, typography, and navigation motion across the existing screens.</item>
-        <item>All three widgets now adapt to launcher sizes. The large widget links directly to History and Storage.</item>
-        <item>Settings shows controls for each active widget, with individual color, logo, text, and large-widget section preferences.</item>
+        <item>Connected SD cards and other removable drives show a capacity bar beneath internal storage.</item>
+        <item>Added a branded startup screen and refreshed the storage icons.</item>
+        <item>Data Manager now follows the Android language setting with Japanese and Russian translations and an English fallback.</item>
     </string-array>
 </resources>

@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.thekami.datamanager.ui.AppRoot
 import com.thekami.datamanager.ui.theme.DataManagerTheme
 import com.thekami.datamanager.ui.tv.TvDashboard
@@ -26,6 +27,7 @@ class MainActivity : ComponentActivity() {
     private fun isTelevision() = (resources.configuration.uiMode and Configuration.UI_MODE_TYPE_MASK) == Configuration.UI_MODE_TYPE_TELEVISION
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        installSplashScreen()
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) readWidgetAction(intent)
         enableEdgeToEdge()

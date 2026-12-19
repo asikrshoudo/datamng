@@ -31,6 +31,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.Color
 import com.thekami.datamanager.R
 import com.thekami.datamanager.data.VolumeSpace
 import com.thekami.datamanager.ui.ContentMaxWidth
@@ -48,20 +49,28 @@ internal fun StorageHome(
         BoxWithConstraints(Modifier.widthIn(max = ContentMaxWidth).fillMaxSize().padding(horizontal = 16.dp)) {
             val wide = maxWidth >= 620.dp
             val gap = 12.dp
+            val colors = MaterialTheme.colorScheme
+            val drives: @Composable (Modifier) -> Unit = { driveModifier ->
+                Column(driveModifier, verticalArrangement = Arrangement.spacedBy(gap)) {
+                    VolumeOverviewCard(snapshot?.internal, stringResource(R.string.storage_internal), R.drawable.ic_phone_storage,
+                        snapshot == null, colors.primaryContainer, colors.onPrimaryContainer) { openDetail("internal") }
+                    snapshot?.removable?.forEach { drive ->
+                        VolumeOverviewCard(drive, drive.name ?: stringResource(R.string.storage_removable), R.drawable.ic_sd_storage,
+                            false, colors.secondaryContainer, colors.onSecondaryContainer) { openDetail(drive.id) }
+                    }
+                }
+            }
             // When everything fits, the scroll range is zero; short windows or larger text can still reach every card.
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(top = 8.dp, bottom = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(gap)) {
                 if (wide) {
                     Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
-                        InternalStorageCard(snapshot?.internal, snapshot == null, Modifier.weight(1f)) { openDetail("internal") }
+                        drives(Modifier.weight(1f))
                         StorageTiles(listedApps, snapshot, openApps, { openDetail("media") }, Modifier.weight(1f))
                     }
                 } else {
-                    InternalStorageCard(snapshot?.internal, snapshot == null, Modifier.fillMaxWidth()) { openDetail("internal") }
+                    drives(Modifier.fillMaxWidth())
                     StorageTiles(listedApps, snapshot, openApps, { openDetail("media") }, Modifier.fillMaxWidth())
-                }
-                snapshot?.removable?.forEach { drive ->
-                    RemovableStorageCard(drive) { openDetail(drive.id) }
                 }
             }
         }
@@ -69,14 +78,16 @@ internal fun StorageHome(
 }
 
 @Composable
-private fun InternalStorageCard(volume: VolumeSpace?, loading: Boolean, modifier: Modifier, onOpen: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    Card(onClick = onOpen, modifier = modifier, shape = MaterialTheme.shapes.extraLarge,
-        colors = CardDefaults.cardColors(containerColor = colors.primaryContainer, contentColor = colors.onPrimaryContainer)) {
+private fun VolumeOverviewCard(volume: VolumeSpace?, title: String, @DrawableRes icon: Int, loading: Boolean,
+    container: Color, content: Color, onOpen: () -> Unit) {
+    Card(onClick = onOpen, modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge,
+        colors = CardDefaults.cardColors(containerColor = container, contentColor = content)) {
         Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Icon(painterResource(R.drawable.ic_phone_storage), null)
-                Text(stringResource(R.string.storage_internal), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                Box(Modifier.size(32.dp).background(content.copy(alpha = 0.10f), CircleShape), contentAlignment = Alignment.Center) {
+                    Icon(painterResource(icon), null, Modifier.size(20.dp))
+                }
+                Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                 StorageArrow()
             }
             when {
@@ -84,8 +95,8 @@ private fun InternalStorageCard(volume: VolumeSpace?, loading: Boolean, modifier
                     Text(stringResource(R.string.storage_free_summary, formatUsage(volume.available)),
                         style = MaterialTheme.typography.headlineMedium)
                     LinearProgressIndicator(progress = { (volume.used.toDouble() / volume.total).toFloat() },
-                        modifier = Modifier.fillMaxWidth().height(8.dp), color = colors.onPrimaryContainer,
-                        trackColor = colors.onPrimaryContainer.copy(alpha = 0.18f))
+                        modifier = Modifier.fillMaxWidth().height(8.dp), color = content,
+                        trackColor = content.copy(alpha = 0.18f))
                     Text(stringResource(R.string.storage_used_of_capacity, formatUsage(volume.used), formatUsage(volume.total)),
                         style = MaterialTheme.typography.bodyMedium)
                 }
@@ -122,23 +133,6 @@ private fun StorageTile(title: Int, @DrawableRes icon: Int, value: String?, modi
             }
             Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
             if (value != null) Text(value, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
-        }
-    }
-}
-
-@Composable
-private fun RemovableStorageCard(volume: VolumeSpace, onOpen: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    Card(onClick = onOpen, modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = colors.surfaceContainer)) {
-        Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            Icon(painterResource(R.drawable.ic_sd_storage), null, tint = colors.primary)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(volume.name ?: stringResource(R.string.storage_removable), style = MaterialTheme.typography.titleMedium)
-                Text(stringResource(R.string.storage_free_summary, formatUsage(volume.available)), style = MaterialTheme.typography.bodyMedium)
-            }
-            StorageArrow()
         }
     }
 }

@@ -30,6 +30,7 @@
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:label="@string/app_name"
+        android:localeConfig="@xml/locales_config"
         android:resizeableActivity="true"
         android:supportsRtl="true"
         android:theme="@style/Theme.DataManager">
@@ -38,6 +39,7 @@
             android:value="${distributionChannel}" />
         <activity
             android:name=".MainActivity"
+            android:theme="@style/Theme.DataManager.Starting"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -51,6 +53,7 @@
         <receiver android:name=".widget.UsageWidget" android:exported="false" android:label="@string/widget_picker_small">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.LOCALE_CHANGED" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.MEDIA_MOUNTED" />

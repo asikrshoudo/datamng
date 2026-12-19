@@ -60,6 +60,7 @@ open class UsageWidget : AppWidgetProvider() {
                 AppWidgetManager.INVALID_APPWIDGET_ID).takeUnless { it == AppWidgetManager.INVALID_APPWIDGET_ID })
             Intent.ACTION_MEDIA_MOUNTED, Intent.ACTION_MEDIA_UNMOUNTED, Intent.ACTION_MEDIA_REMOVED,
             Intent.ACTION_MEDIA_BAD_REMOVAL -> enqueue(context, storageChanged = true)
+            Intent.ACTION_LOCALE_CHANGED -> enqueue(context)
             else -> super.onReceive(context, intent)
         }
     }
