@@ -150,8 +150,7 @@ fun TvDashboard(refreshKey: Int) {
             focus.getValue(Page.OVERVIEW).requestFocus()
         }
     }
-    LaunchedEffect(Unit) { focus.getValue(page).requestFocus() }
-    LaunchedEffect(selectedApp?.uid) { if (selectedApp != null) detailBack.requestFocus() }
+    LaunchedEffect(Unit) { if (selectedUid == null) focus.getValue(page).requestFocus() }
 
     MaterialTheme(colorScheme = TvColors) {
         Row(
@@ -182,6 +181,12 @@ fun TvDashboard(refreshKey: Int) {
                     verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     item { Text(stringResource(if (selectedUid != null) R.string.app_details else page.label), color = MaterialTheme.colorScheme.onBackground,
                         style = MaterialTheme.typography.headlineMedium) }
+                    if (page == Page.APPS && selectedUid != null) item(key = "app_detail_back") {
+                        TvAction(modifier = Modifier.focusRequester(detailBack), onClick = ::backToApps) {
+                            Text(stringResource(R.string.back))
+                        }
+                        LaunchedEffect(Unit) { detailBack.requestFocus() }
+                    }
                     if (allowed && selectedUid == null && (page == Page.OVERVIEW || page == Page.APPS)) item {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             UsagePeriod.entries.forEach { choice ->
@@ -231,15 +236,10 @@ fun TvDashboard(refreshKey: Int) {
                         else -> {
                             val entries = snapshot.apps
                             if (selectedUid != null) item {
-                                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    TvAction(modifier = Modifier.focusRequester(detailBack), onClick = ::backToApps) {
-                                        Text(stringResource(R.string.back))
-                                    }
-                                    if (selectedApp == null) Text(stringResource(R.string.no_app_found))
-                                    else TvPanel(selectedApp.label) {
-                                        TvAppLogo(selectedApp.apps.first())
-                                        TvMetrics(selectedApp.usage, cellular)
-                                    }
+                                if (selectedApp == null) Text(stringResource(R.string.no_app_found))
+                                else TvPanel(selectedApp.label) {
+                                    TvAppLogo(selectedApp.apps.first())
+                                    TvMetrics(selectedApp.usage, cellular)
                                 }
                             }
                             else if (entries.isNullOrEmpty()) item { TvPanel(stringResource(R.string.no_app_usage)) {

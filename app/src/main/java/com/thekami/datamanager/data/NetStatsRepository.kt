@@ -87,9 +87,11 @@ class NetStatsRepository(
 
     @SuppressLint("HardwareIds", "MissingPermission")
     private fun subscriberId(): String? = if (!capabilities.hasPhoneState()) null else try {
-        val tm = context.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager
-        tm.subscriberId
-    } catch (e: SecurityException) {
+        // Wi-Fi-only devices and some TV builds don't expose a telephony service.
+        context.getSystemService(TelephonyManager::class.java)?.subscriberId
+    } catch (_: SecurityException) {
+        null
+    } catch (_: UnsupportedOperationException) {
         null
     }
 

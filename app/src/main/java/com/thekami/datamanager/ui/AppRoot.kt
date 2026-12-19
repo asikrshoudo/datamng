@@ -1,5 +1,6 @@
 package com.thekami.datamanager.ui
 
+import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.slideInHorizontally
@@ -75,6 +76,9 @@ private enum class Destination(val title: Int, val icon: Int) {
     STORAGE(R.string.nav_storage, R.drawable.ic_storage)
 }
 
+private const val GITHUB_RECHECK_MS = 15 * 60_000L
+private const val GITHUB_RETRY_MS = 30_000L
+
 internal sealed interface AppSamples {
     data object Loading : AppSamples
     data object NeedsAccess : AppSamples
@@ -98,6 +102,7 @@ fun AppRoot(refreshKey: Int) {
     var historyDetails by rememberSaveable { mutableStateOf(false) }
     val destinationState = rememberSaveableStateHolder()
     var githubUpdate by remember { mutableStateOf<UpdateResult?>(null) }
+    var lastGitHubCheckAt by remember { mutableStateOf<Long?>(null) }
     var playInfo by remember { mutableStateOf<AppUpdateInfo?>(null) }
     val playUpdate = when (playInfo?.updateAvailability()) {
         UpdateAvailability.UPDATE_AVAILABLE, UpdateAvailability.DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS -> true
@@ -118,9 +123,19 @@ fun AppRoot(refreshKey: Int) {
         }
     }
 
-    LaunchedEffect(distribution) {
-        if (distribution == Distribution.GITHUB) {
-            githubUpdate = withContext(Dispatchers.IO) { UpdateChecker.checkGitHub(context) }
+    fun recordGitHubCheck(result: UpdateResult) {
+        githubUpdate = result
+        lastGitHubCheckAt = SystemClock.elapsedRealtime()
+    }
+
+    LaunchedEffect(distribution, refreshKey) {
+        if (distribution != Distribution.GITHUB) return@LaunchedEffect
+        val previousCheck = lastGitHubCheckAt
+        val interval = if (githubUpdate is UpdateResult.Failed) GITHUB_RETRY_MS else GITHUB_RECHECK_MS
+        if (previousCheck == null || SystemClock.elapsedRealtime() - previousCheck >= interval) {
+            val result = withContext(Dispatchers.IO) { UpdateChecker.checkGitHub(appContext) }
+            // A slower background check must not undo a manual check that already finished.
+            if (lastGitHubCheckAt == previousCheck) recordGitHubCheck(result)
         }
     }
 
@@ -153,7 +168,7 @@ fun AppRoot(refreshKey: Int) {
     val githubOffer = (githubUpdate as? UpdateResult.Available)?.info
     SettingsTransition(showSettings, revealOrigin, onRevealFinished = { revealOrigin = null }, settings = {
         SettingsScreen(refreshKey = refreshKey, playUpdate = playUpdate, githubUpdate = githubUpdate,
-            onGitHubUpdate = { githubUpdate = it }, onShowReleaseNotes = { showReleaseNotes = true }, onBack = ::closeSettings)
+            onGitHubUpdate = ::recordGitHubCheck, onShowReleaseNotes = { showReleaseNotes = true }, onBack = ::closeSettings)
     }) {
         BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
             val useRail = maxWidth >= 600.dp && maxHeight >= 320.dp

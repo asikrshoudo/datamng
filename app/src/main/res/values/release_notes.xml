@@ -1,10 +1,8 @@
 <resources>
-    <integer name="release_notes_version_code">19</integer>
+    <integer name="release_notes_version_code">20</integer>
     <string-array name="release_notes">
-        <item>Settings now groups app updates, appearance, widgets, community links and legal information.</item>
-        <item>Enable Extra animations to open Settings with a circular reveal from the gear.</item>
-        <item>The app now lets you know when a new release is available and shows what changed after you update.</item>
-        <item>The Storage overview uses smaller cards while keeping separate views for drives, apps and media.</item>
-        <item>The Data Manager logo in Settings follows the selected color theme.</item>
+        <item>The GitHub build can retry a failed update check when you return to the app.</item>
+        <item>Fixed a possible mobile usage crash on older devices without a phone service.</item>
+        <item>On Android TV, the Back button stays available in app details while data loads or is unavailable.</item>
     </string-array>
 </resources>
