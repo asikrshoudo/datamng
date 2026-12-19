@@ -3,7 +3,6 @@
     <string name="appearance_font">Font</string>
     <string name="appearance_theme">Color theme</string>
     <string name="appearance_extra_animations">Extra animations</string>
-    <string name="appearance_extra_animations_note">Reveal Settings with a circle that expands from the gear.</string>
     <string name="font_system">Android default</string>
     <string name="font_ubuntu">Ubuntu everywhere</string>
     <string name="theme_wallpaper">Wallpaper colors</string>
@@ -38,5 +37,9 @@
     <string name="open_google_play">Open Google Play</string>
     <string name="check_version">Check version</string>
     <string name="storage_free_summary">%1$s free</string>
-    <string name="storage_app_preview">Largest: %1$s · %2$s</string>
+    <string name="storage_used_of_capacity">%1$s of %2$s used</string>
+    <plurals name="storage_listed_apps">
+        <item quantity="one">%1$d app listed</item>
+        <item quantity="other">%1$d apps listed</item>
+    </plurals>
 </resources>

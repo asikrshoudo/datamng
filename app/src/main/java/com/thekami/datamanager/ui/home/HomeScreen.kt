@@ -259,10 +259,6 @@ private fun UsageBreakdown(usage: NetworkUsage) {
             UsageRows(usage)
         }
     }
-    if (!usage.isComplete) {
-        Spacer(Modifier.height(8.dp))
-        Text(stringResource(R.string.usage_partial_note), style = MaterialTheme.typography.bodySmall)
-    }
 }
 
 @Composable
@@ -284,7 +280,7 @@ private fun UpdateCard(update: UpdateInfo, onDownload: () -> Unit) {
                 Text(stringResource(R.string.update_available), style = MaterialTheme.typography.titleSmall)
                 Text(
                     stringResource(R.string.update_version, update.versionName),
-                    style = MaterialTheme.typography.bodySmall
+                    style = MaterialTheme.typography.bodyMedium
                 )
             }
             Button(onClick = onDownload) { Text(stringResource(R.string.update_download)) }

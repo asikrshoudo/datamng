@@ -1,7 +1,7 @@
 package com.thekami.datamanager.ui
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,6 +23,9 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import kotlin.math.hypot
 
+private val RevealEasing = CubicBezierEasing(0.36f, 0f, 0.40f, 1f)
+private const val REVEAL_DURATION_MS = 640
+
 @Composable
 internal fun SettingsTransition(
     showSettings: Boolean,
@@ -43,7 +46,7 @@ internal fun SettingsTransition(
             val progress = remember(originInRoot) { Animatable(0f) }
             LaunchedEffect(originInRoot) {
                 if (originInRoot != null) {
-                    progress.animateTo(1f, tween(400, easing = FastOutSlowInEasing))
+                    progress.animateTo(1f, tween(REVEAL_DURATION_MS, easing = RevealEasing))
                     onRevealFinished()
                 }
             }
@@ -64,8 +67,11 @@ private fun Modifier.settingsReveal(center: Offset, progress: () -> Float): Modi
     val radiusAtEnd = hypot(maxOf(center.x, size.width - center.x), maxOf(center.y, size.height - center.y))
     val path = Path()
     onDrawWithContent {
-        val radius = radiusAtEnd * progress()
-        if (radius > 0f) {
+        val fraction = progress()
+        if (fraction >= 1f) {
+            drawContent()
+        } else if (fraction > 0f) {
+            val radius = radiusAtEnd * fraction
             path.reset()
             path.addOval(Rect(center.x - radius, center.y - radius, center.x + radius, center.y + radius))
             clipPath(path) { this@onDrawWithContent.drawContent() }

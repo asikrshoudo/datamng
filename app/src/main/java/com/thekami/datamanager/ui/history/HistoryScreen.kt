@@ -78,6 +78,9 @@ fun HistoryScreen(refreshKey: Int, details: Boolean, showDetails: (Boolean) -> U
     var retry by remember { mutableIntStateOf(0) }
     var network by rememberSaveable { mutableStateOf(Network.ALL) }
     val allowed = remember(refreshKey, retry) { capabilities.hasUsageAccess() }
+    fun labelFor(choice: Network) = if (choice == Network.MOBILE && capabilities.needsPhoneStateForMobile) {
+        R.string.usage_mobile_default
+    } else choice.label
     val history by produceState<List<Day>?>(null, Triple(days, refreshKey, retry)) {
         value = null
         if (allowed) value = withContext(Dispatchers.IO) {
@@ -108,7 +111,7 @@ fun HistoryScreen(refreshKey: Int, details: Boolean, showDetails: (Boolean) -> U
             if (!allowed) item { UsageAccessCard() } else if (details) {
                 if (records == null) item { LoadingSkeleton(rows = 4) }
                 else {
-                    item { Text(stringResource(network.label), style = MaterialTheme.typography.titleMedium) }
+                    item { Text(stringResource(labelFor(network)), style = MaterialTheme.typography.titleMedium) }
                     items(records.asReversed(), key = { it.start }) { day ->
                         Card(Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
@@ -126,12 +129,8 @@ fun HistoryScreen(refreshKey: Int, details: Boolean, showDetails: (Boolean) -> U
                     }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Network.entries.forEach { choice ->
-                            FilterChip(network == choice, { network = choice }, { Text(stringResource(choice.label)) })
+                            FilterChip(network == choice, { network = choice }, { Text(stringResource(labelFor(choice))) })
                         }
-                    }
-                    Text(stringResource(R.string.history_granularity), style = MaterialTheme.typography.bodySmall)
-                    if (capabilities.needsPhoneStateForMobile && network != Network.WIFI) {
-                        Text(stringResource(R.string.history_default_sim), style = MaterialTheme.typography.bodySmall)
                     }
                 }
                 when {
@@ -144,7 +143,7 @@ fun HistoryScreen(refreshKey: Int, details: Boolean, showDetails: (Boolean) -> U
                         item {
                             UsageTrend(
                                 records.map { UsagePoint(dateFormat.format(Date(it.start)), network.bytes(it.usage)) },
-                                stringResource(network.label)
+                                stringResource(labelFor(network))
                             )
                         }
                         item {

@@ -127,9 +127,6 @@ internal fun AppsScreen(period: UsagePeriod, selectPeriod: (UsagePeriod) -> Unit
                 } else if (current.apps.isEmpty()) {
                     item { StateCard(stringResource(R.string.no_app_found), stringResource(R.string.app_visibility_note)) }
                 } else {
-                    item {
-                        Text(stringResource(R.string.app_visibility_note), style = MaterialTheme.typography.bodySmall)
-                    }
                     items(sorted, key = { it.uid }) { entry ->
                         Card(onClick = { selectApp(entry.uid) }, modifier = Modifier.fillMaxWidth(),
                             colors = CardDefaults.cardColors(containerColor = if (split && entry.uid == selectedUid)
@@ -138,11 +135,6 @@ internal fun AppsScreen(period: UsagePeriod, selectPeriod: (UsagePeriod) -> Unit
                                 colors = androidx.compose.material3.ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
                                 leadingContent = { AppIcon(entry.apps.first()) },
                                 headlineContent = { Text(entry.label) },
-                                supportingContent = if (sort == Sort.MOBILE && entry.usage.mobileIsDefaultSubscriptionOnly) {
-                                    {
-                                        Text(stringResource(R.string.usage_mobile_default))
-                                    }
-                                } else null,
                                 trailingContent = { Text(formatUsage(sort.bytes(entry))) }
                             )
                         }
@@ -189,9 +181,10 @@ private fun AppDetails(app: AppUsage) {
             app.apps.forEach { AppIcon(it) }
             Text(app.label, style = MaterialTheme.typography.titleLarge)
             Text(formatUsage(app.usage.reported?.total), style = MaterialTheme.typography.displaySmall)
-            if (!app.usage.isComplete) Text(stringResource(R.string.usage_partial_note))
+            Text(stringResource(if (app.usage.isComplete) R.string.usage_total else R.string.usage_reported),
+                style = MaterialTheme.typography.bodyMedium)
             UsageRows(app.usage)
-            Text(stringResource(R.string.shared_uid_note), style = MaterialTheme.typography.bodySmall)
+            if (app.apps.size > 1) Text(stringResource(R.string.shared_uid_note))
         }
     }
 }

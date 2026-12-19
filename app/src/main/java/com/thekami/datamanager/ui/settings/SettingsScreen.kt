@@ -138,8 +138,7 @@ private fun AppearanceSettings() {
             change(appearance.copy(theme = it))
         }
         SettingsDivider()
-        SettingsToggle(R.string.appearance_extra_animations, appearance.extraAnimations,
-            summary = R.string.appearance_extra_animations_note) {
+        SettingsToggle(R.string.appearance_extra_animations, appearance.extraAnimations) {
             change(appearance.copy(extraAnimations = it))
         }
     }
@@ -212,7 +211,7 @@ private fun DistributionLinks(distribution: Distribution) {
     val context = LocalContext.current
     SettingsGroup(R.string.settings_links) {
         if (distribution == Distribution.PLAY) {
-            SettingsRow(stringResource(R.string.rate_play), stringResource(R.string.rate_play_note), R.drawable.ic_star) {
+            SettingsRow(stringResource(R.string.rate_play), icon = R.drawable.ic_star) {
                 context.openPlayListing()
             }
         } else {
@@ -266,12 +265,11 @@ private fun LargeWidgetSettings(refreshKey: Int) {
 }
 
 @Composable
-private fun SettingsToggle(label: Int, checked: Boolean, summary: Int? = null, onToggle: (Boolean) -> Unit) {
+private fun SettingsToggle(label: Int, checked: Boolean, onToggle: (Boolean) -> Unit) {
     ListItem(
         modifier = Modifier.toggleable(value = checked, role = Role.Switch, onValueChange = onToggle),
         colors = settingsColors(),
         headlineContent = { Text(stringResource(label)) },
-        supportingContent = if (summary != null) ({ Text(stringResource(summary)) }) else null,
         trailingContent = { Switch(checked = checked, onCheckedChange = null) }
     )
 }

@@ -1,8 +1,8 @@
 <resources>
-    <integer name="release_notes_version_code">20</integer>
+    <integer name="release_notes_version_code">21</integer>
     <string-array name="release_notes">
-        <item>The GitHub build can retry a failed update check when you return to the app.</item>
-        <item>Fixed a possible mobile usage crash on older devices without a phone service.</item>
-        <item>On Android TV, the Back button stays available in app details while data loads or is unavailable.</item>
+        <item>The optional circular reveal into Settings starts gently and takes longer to open.</item>
+        <item>Storage now shows a large free-space meter and separate App storage and Shared media tiles.</item>
+        <item>Removed repeated explanatory text from the main screens while keeping measurements and important status messages.</item>
     </string-array>
 </resources>
