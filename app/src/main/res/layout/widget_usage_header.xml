@@ -1,0 +1,10 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" style="@style/WidgetRow">
+    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+        android:orientation="vertical">
+        <TextView android:id="@+id/widget_label" style="@style/WidgetLabel" android:text="@string/usage_today" />
+        <TextView android:id="@+id/widget_total" style="@style/WidgetValue" android:text="@string/widget_no_value" />
+    </LinearLayout>
+    <TextView android:id="@+id/widget_timestamp" style="@style/WidgetLabel" android:layout_width="wrap_content"
+        android:layout_marginEnd="6dp" android:visibility="gone" />
+    <include layout="@layout/widget_refresh" />
+</LinearLayout>

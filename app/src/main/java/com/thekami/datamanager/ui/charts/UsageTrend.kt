@@ -15,6 +15,9 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.Icon
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.draw.rotate
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -106,10 +109,12 @@ internal fun UsageTrend(points: List<UsagePoint>, networkName: String) {
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextButton(onClick = { selected-- }, enabled = selected > 0) {
+                    Icon(painterResource(R.drawable.ic_arrow_back), null, Modifier.padding(end = 6.dp))
                     Text(stringResource(R.string.chart_previous_day))
                 }
                 TextButton(onClick = { selected++ }, enabled = selected < points.lastIndex) {
                     Text(stringResource(R.string.chart_next_day))
+                    Icon(painterResource(R.drawable.ic_arrow_back), null, Modifier.padding(start = 6.dp).rotate(180f))
                 }
             }
         }

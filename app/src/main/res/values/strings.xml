@@ -34,6 +34,7 @@
     <string name="no_app_usage">Android did not return per-app measurements for this period.</string>
     <string name="no_app_found">No apps found</string>
     <string name="app_details">App details</string>
+    <string name="apps_pick_detail">Select an app to see its Wi-Fi, mobile, upload, and download usage.</string>
     <string name="installed_apps">Installed apps</string>
     <string name="app_visibility_note">Shows launcher-visible apps. Missing app records and unattributed system traffic are not counted as zero.</string>
     <string name="shared_uid_note">Android reports traffic by UID. Apps that share a UID can share one measurement.</string>
@@ -77,12 +78,6 @@
     <string name="storage_cache">Cache</string>
     <string name="storage_cache_note">Cache is included in user data. It is not added to the total again.</string>
     <string name="storage_app_settings">Manage %1$s in Android</string>
-    <string name="widget_today">Today’s usage</string>
-    <string name="widget_reported">Today · reported usage</string>
-    <string name="widget_network">Wi-Fi %1$s · Mobile %2$s</string>
-    <string name="widget_network_default">Wi-Fi %1$s · Default SIM %2$s</string>
-    <string name="widget_storage">Storage · %1$s used / %2$s available</string>
-    <string name="widget_top">Top visible app · %1$s</string>
     <string name="top_visible_app">Top visible app</string>
     <string name="app_view">View</string>
     <string name="loading_measurements">Reading device measurements…</string>

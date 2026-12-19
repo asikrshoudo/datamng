@@ -1,0 +1,32 @@
+<resources>
+    <string name="appearance">Appearance</string>
+    <string name="appearance_font">Font</string>
+    <string name="appearance_theme">Color theme</string>
+    <string name="font_system">Android default</string>
+    <string name="font_ubuntu">Ubuntu everywhere</string>
+    <string name="theme_wallpaper">Wallpaper colors</string>
+    <string name="theme_ocean">Ocean</string>
+    <string name="theme_amethyst">Amethyst</string>
+    <string name="theme_forest">Forest</string>
+    <string name="settings_home_screen">Home screen</string>
+    <string name="settings_widgets">Widgets</string>
+    <string name="settings_widgets_note">Choose what the 4×4 widget displays</string>
+    <string name="settings_app_updates">App and updates</string>
+    <string name="settings_version">Version</string>
+    <string name="settings_updates">Updates</string>
+    <string name="settings_download">Download v%1$s</string>
+    <string name="settings_links">Links</string>
+    <string name="settings_legal">Legal &amp; about</string>
+    <string name="privacy_policy">Privacy Policy</string>
+    <string name="terms_of_service">Terms of Service</string>
+    <string name="official_website">Official website</string>
+    <string name="official_domain" translatable="false">thekami.tech</string>
+    <string name="settings_donate">Donate</string>
+    <string name="settings_storage_rows">Storage rows</string>
+    <string name="play_update_available">An update is available on Google Play</string>
+    <string name="play_update_managed">Updates are managed by Google Play</string>
+    <string name="open_google_play">Open Google Play</string>
+    <string name="check_version">Check version</string>
+    <string name="storage_free_summary">%1$s free</string>
+    <string name="storage_app_preview">Largest: %1$s · %2$s</string>
+</resources>

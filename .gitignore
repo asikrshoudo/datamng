@@ -39,3 +39,6 @@ google-services.json
 *.keystore
 keystore.properties
 credentials.txt
+
+# Local Play policy drafting notes; never commit
+/information.txt

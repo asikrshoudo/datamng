@@ -1,194 +1,192 @@
 package com.thekami.datamanager.ui.settings
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Card
-import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.thekami.datamanager.Links
 import com.thekami.datamanager.R
 import com.thekami.datamanager.data.Distribution
+import com.thekami.datamanager.data.StorageRepository
 import com.thekami.datamanager.data.UpdateChecker
 import com.thekami.datamanager.data.UpdateResult
 import com.thekami.datamanager.openLink
 import com.thekami.datamanager.openPlayListing
 import com.thekami.datamanager.ui.ListMaxWidth
+import com.thekami.datamanager.ui.theme.AppFont
+import com.thekami.datamanager.ui.theme.AppTheme
+import com.thekami.datamanager.ui.theme.LocalAppearance
+import com.thekami.datamanager.ui.theme.LocalChangeAppearance
+import com.thekami.datamanager.widget.WidgetPreferences
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(onBack: () -> Unit) {
+fun SettingsScreen(refreshKey: Int, playUpdate: Boolean?, onBack: () -> Unit) {
+    val context = LocalContext.current
+    val distribution = remember(context) { Distribution.detect(context) }
+    var showWidgets by rememberSaveable { mutableStateOf(false) }
+    val overviewScroll = rememberScrollState()
+    val widgetScroll = rememberScrollState()
+    BackHandler(enabled = showWidgets) { showWidgets = false }
+
+    Scaffold(topBar = {
+        TopAppBar(
+            title = { Text(stringResource(if (showWidgets) R.string.settings_widgets else R.string.settings)) },
+            navigationIcon = {
+                IconButton(onClick = { if (showWidgets) showWidgets = false else onBack() }) {
+                    Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.back))
+                }
+            }
+        )
+    }) { padding ->
+        Column(
+            Modifier.fillMaxSize().padding(padding).wrapContentWidth().widthIn(max = ListMaxWidth)
+                .fillMaxWidth().verticalScroll(if (showWidgets) widgetScroll else overviewScroll)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp)
+        ) {
+            if (showWidgets) {
+                LargeWidgetSettings(refreshKey)
+            } else {
+                AppearanceSettings()
+                SettingsGroup(R.string.settings_home_screen) {
+                    SettingsRow(stringResource(R.string.settings_widgets), stringResource(R.string.settings_widgets_note),
+                        R.drawable.ic_dashboard, chevron = true) { showWidgets = true }
+                }
+                UpdateSettings(distribution, playUpdate)
+                LegalSettings()
+                if (distribution != Distribution.UNKNOWN) DistributionLinks(distribution)
+            }
+        }
+    }
+}
+
+@Composable
+private fun LegalSettings() {
+    val context = LocalContext.current
+    SettingsGroup(R.string.settings_legal) {
+        SettingsRow(stringResource(R.string.privacy_policy), icon = R.drawable.ic_link) {
+            context.openLink(Links.PRIVACY_POLICY)
+        }
+        SettingsDivider()
+        SettingsRow(stringResource(R.string.terms_of_service), icon = R.drawable.ic_link) {
+            context.openLink(Links.TERMS_OF_SERVICE)
+        }
+        SettingsDivider()
+        SettingsRow(stringResource(R.string.official_website), stringResource(R.string.official_domain), R.drawable.ic_link) {
+            context.openLink(Links.WEBSITE)
+        }
+    }
+}
+
+@Composable
+private fun AppearanceSettings() {
+    val appearance = LocalAppearance.current
+    val change = LocalChangeAppearance.current
+    SettingsGroup(R.string.appearance) {
+        AppearancePicker(R.string.appearance_font, appearance.font, AppFont.entries, { it.label }) {
+            change(appearance.copy(font = it))
+        }
+        SettingsDivider()
+        AppearancePicker(R.string.appearance_theme, appearance.theme, AppTheme.entries, { it.label }) {
+            change(appearance.copy(theme = it))
+        }
+    }
+}
+
+@Composable
+private fun UpdateSettings(distribution: Distribution, playUpdate: Boolean?) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val distribution = remember(context) { Distribution.detect(context) }
-    val fromGitHub = distribution == Distribution.GITHUB
     var result by remember { mutableStateOf<UpdateResult?>(null) }
     var checking by remember { mutableStateOf(false) }
-
-    val community = listOf(
-        "Discord" to Links.DISCORD,
-        "Instagram" to Links.INSTAGRAM,
-        "Facebook" to Links.FACEBOOK
-    ).filter { it.second.isNotBlank() }
-
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.settings)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            painterResource(R.drawable.ic_arrow_back),
-                            contentDescription = stringResource(R.string.back)
-                        )
+    SettingsGroup(R.string.settings_app_updates) {
+        ListItem(
+            headlineContent = { Text(stringResource(R.string.settings_version)) },
+            supportingContent = { Text(UpdateChecker.currentVersionName(context)) },
+            leadingContent = { Icon(painterResource(R.drawable.ic_launcher), null, tint = Color.Unspecified) },
+            colors = settingsColors()
+        )
+        if (distribution == Distribution.PLAY) {
+            SettingsDivider()
+            SettingsRow(stringResource(R.string.settings_updates), stringResource(when (playUpdate) {
+                true -> R.string.play_update_available
+                false -> R.string.update_current
+                null -> R.string.play_update_managed
+            }), R.drawable.ic_update, onClick = if (playUpdate == true) ({ context.openPlayListing() }) else null)
+        } else if (distribution == Distribution.GITHUB) {
+            val response = result
+            val status = if (checking) stringResource(R.string.update_checking) else when (response) {
+                is UpdateResult.Available -> stringResource(R.string.update_found, response.info.versionName)
+                UpdateResult.UpToDate -> stringResource(R.string.update_current)
+                UpdateResult.Failed.CONNECTION -> stringResource(R.string.update_connection_error)
+                UpdateResult.Failed.RATE_LIMITED -> stringResource(R.string.update_rate_limited)
+                UpdateResult.Failed.UNAVAILABLE -> stringResource(R.string.update_service_error)
+                null -> null
+            }
+            SettingsDivider()
+            SettingsRow(stringResource(R.string.check_version), status, R.drawable.ic_update, enabled = !checking) {
+                checking = true
+                scope.launch {
+                    try {
+                        result = withContext(Dispatchers.IO) { UpdateChecker.checkGitHub(context) }
+                    } finally {
+                        checking = false
                     }
                 }
-            )
-        }
-    ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .wrapContentWidth()
-                .widthIn(max = ListMaxWidth)
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Card(Modifier.fillMaxWidth()) {
-            SectionHeader("Updates")
-            ListItem(
-                colors = settingsColors(),
-                leadingContent = { Icon(painterResource(R.drawable.ic_launcher), null, tint = androidx.compose.ui.graphics.Color.Unspecified) },
-                headlineContent = { Text("Version") },
-                supportingContent = { Text(UpdateChecker.currentVersionName(context)) }
-            )
-            if (distribution == Distribution.PLAY) {
-                ListItem(
-                    colors = settingsColors(),
-                    headlineContent = { Text("Updates") },
-                    supportingContent = { Text("Managed by Google Play") }
-                )
-            } else if (fromGitHub) {
-                val response = result
-                val status = if (checking) stringResource(R.string.update_checking) else when (response) {
-                    is UpdateResult.Available -> stringResource(R.string.update_found, response.info.versionName)
-                    UpdateResult.UpToDate -> stringResource(R.string.update_current)
-                    UpdateResult.Failed.CONNECTION -> stringResource(R.string.update_connection_error)
-                    UpdateResult.Failed.RATE_LIMITED -> stringResource(R.string.update_rate_limited)
-                    UpdateResult.Failed.UNAVAILABLE -> stringResource(R.string.update_service_error)
-                    null -> null
-                }
-                ListItem(
-                    colors = settingsColors(),
-                    leadingContent = { Icon(painterResource(R.drawable.ic_update), null) },
-                    modifier = Modifier.clickable(enabled = !checking) {
-                        checking = true
-                        scope.launch {
-                            try {
-                                result = withContext(Dispatchers.IO) { UpdateChecker.checkGitHub(context) }
-                            } finally {
-                                checking = false
-                            }
-                        }
-                    },
-                    headlineContent = { Text("Check for updates") },
-                    supportingContent = if (status != null) ({ Text(status) }) else null
-                )
-                (response as? UpdateResult.Available)?.info?.takeUnless { checking }?.let { info ->
-                    ListItem(
-                        colors = settingsColors(),
-                        modifier = Modifier.clickable { context.openLink(info.url) },
-                        headlineContent = { Text("Download v${info.versionName}") },
-                        supportingContent = { Text("Opens the GitHub release page") }
-                    )
-                }
-                if (!checking && response is UpdateResult.Failed) ListItem(
-                    colors = settingsColors(),
-                    leadingContent = { Icon(painterResource(R.drawable.ic_link), null) },
-                    modifier = Modifier.clickable { context.openLink(Links.GITHUB_LATEST_RELEASE) },
-                    headlineContent = { Text(stringResource(R.string.open_latest_release)) }
-                )
             }
-            }
-
-            if (fromGitHub && community.isNotEmpty()) {
-                Card(Modifier.fillMaxWidth()) {
-                SectionHeader("Community")
-                community.forEach { (name, url) ->
-                    ListItem(
-                        colors = settingsColors(),
-                        modifier = Modifier.clickable { context.openLink(url) },
-                        headlineContent = { Text(name) }
-                    )
+            if (!checking && response is UpdateResult.Available) {
+                SettingsDivider()
+                SettingsRow(stringResource(R.string.settings_download, response.info.versionName), icon = R.drawable.ic_link) {
+                    context.openLink(response.info.url)
                 }
-                }
-            }
-
-            if (fromGitHub && Links.DONATE.isNotBlank()) {
-                SectionHeader("Support")
-                ListItem(
-                    modifier = Modifier.clickable { context.openLink(Links.DONATE) },
-                    headlineContent = { Text("Donate") },
-                    supportingContent = { Text("Support development") }
-                )
-            }
-
-            if (distribution != Distribution.UNKNOWN) Card(Modifier.fillMaxWidth()) {
-                SectionHeader("About")
-                if (distribution == Distribution.PLAY) {
-                ListItem(
-                    colors = settingsColors(),
-                    leadingContent = { Icon(painterResource(R.drawable.ic_star), null) },
-                    modifier = Modifier.clickable { context.openPlayListing() },
-                    headlineContent = { Text(stringResource(R.string.rate_play)) },
-                    supportingContent = { Text(stringResource(R.string.rate_play_note)) }
-                )
-                } else {
-            ListItem(
-                colors = settingsColors(),
-                leadingContent = { Icon(painterResource(R.drawable.ic_link), null) },
-                modifier = Modifier.clickable { context.openLink(Links.GITHUB) },
-                headlineContent = { Text(stringResource(R.string.github_source)) },
-                supportingContent = { Text("GitHub") }
-            )
-                HorizontalDivider(Modifier.padding(horizontal = 16.dp))
-                ListItem(
-                    colors = settingsColors(),
-                    leadingContent = { Icon(painterResource(R.drawable.ic_star), null) },
-                    modifier = Modifier.clickable { context.openLink(Links.GITHUB) },
-                    headlineContent = { Text(stringResource(R.string.github_star)) }
-                )
+            } else if (!checking && response is UpdateResult.Failed) {
+                SettingsDivider()
+                SettingsRow(stringResource(R.string.open_latest_release), icon = R.drawable.ic_link) {
+                    context.openLink(Links.GITHUB_LATEST_RELEASE)
                 }
             }
         }
@@ -196,14 +194,103 @@ fun SettingsScreen(onBack: () -> Unit) {
 }
 
 @Composable
-private fun settingsColors() = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent)
+private fun DistributionLinks(distribution: Distribution) {
+    val context = LocalContext.current
+    SettingsGroup(R.string.settings_links) {
+        if (distribution == Distribution.PLAY) {
+            SettingsRow(stringResource(R.string.rate_play), stringResource(R.string.rate_play_note), R.drawable.ic_star) {
+                context.openPlayListing()
+            }
+        } else {
+            SettingsRow(stringResource(R.string.github_source), icon = R.drawable.ic_link) { context.openLink(Links.GITHUB) }
+            SettingsDivider()
+            SettingsRow(stringResource(R.string.github_star), icon = R.drawable.ic_star) { context.openLink(Links.GITHUB) }
+            val links = listOf("Discord" to Links.DISCORD, "Instagram" to Links.INSTAGRAM, "Facebook" to Links.FACEBOOK,
+                stringResource(R.string.settings_donate) to Links.DONATE)
+            links.filter { it.second.isNotBlank() }.forEach { (name, url) ->
+                SettingsDivider()
+                SettingsRow(name, icon = R.drawable.ic_link) { context.openLink(url) }
+            }
+        }
+    }
+}
 
 @Composable
-private fun SectionHeader(title: String) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 16.dp, top = 24.dp, end = 16.dp, bottom = 4.dp)
+private fun LargeWidgetSettings(refreshKey: Int) {
+    val context = LocalContext.current.applicationContext
+    var preferences by remember(context) { mutableStateOf(WidgetPreferences.load(context)) }
+    val sdAvailable by produceState(false, context, refreshKey) {
+        value = withContext(Dispatchers.IO) {
+            runCatching { StorageRepository(context).removableSpace().isNotEmpty() }.getOrDefault(false)
+        }
+    }
+    fun update(next: WidgetPreferences) {
+        preferences = next
+        next.save(context)
+    }
+    SettingsGroup(R.string.widget_settings_title) {
+        WidgetToggle(R.string.widget_settings_chart, preferences.chart) { update(preferences.copy(chart = it)) }
+        SettingsDivider()
+        WidgetToggle(R.string.widget_settings_storage, preferences.storage) { update(preferences.copy(storage = it)) }
+    }
+    if (preferences.storage) SettingsGroup(R.string.settings_storage_rows) {
+        WidgetToggle(R.string.widget_settings_internal, preferences.internal) { update(preferences.copy(internal = it)) }
+        if (sdAvailable) {
+            SettingsDivider()
+            WidgetToggle(R.string.widget_settings_sd, preferences.sd) { update(preferences.copy(sd = it)) }
+        }
+    }
+}
+
+@Composable
+private fun WidgetToggle(label: Int, checked: Boolean, onToggle: (Boolean) -> Unit) {
+    ListItem(
+        modifier = Modifier.toggleable(value = checked, role = Role.Switch, onValueChange = onToggle),
+        colors = settingsColors(),
+        headlineContent = { Text(stringResource(label)) },
+        trailingContent = { Switch(checked = checked, onCheckedChange = null) }
     )
 }
+
+@Composable
+private fun <T> AppearancePicker(title: Int, selected: T, options: List<T>, label: (T) -> Int, onChange: (T) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        ListItem(colors = settingsColors(), modifier = Modifier.clickable { open = true },
+            headlineContent = { Text(stringResource(title)) }, supportingContent = { Text(stringResource(label(selected))) },
+            trailingContent = { Icon(painterResource(R.drawable.ic_expand), null) })
+        DropdownMenu(open, { open = false }) {
+            options.forEach { option ->
+                DropdownMenuItem(text = { Text(stringResource(label(option))) }, onClick = { open = false; onChange(option) })
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsRow(title: String, summary: String? = null, icon: Int? = null, chevron: Boolean = false,
+    enabled: Boolean = true, onClick: (() -> Unit)? = null) {
+    ListItem(
+        modifier = if (onClick == null) Modifier else Modifier.clickable(enabled = enabled, onClick = onClick),
+        colors = settingsColors(),
+        headlineContent = { Text(title) },
+        supportingContent = if (summary != null) ({ Text(summary) }) else null,
+        leadingContent = if (icon != null) ({ Icon(painterResource(icon), null) }) else null,
+        trailingContent = if (chevron) ({ Icon(painterResource(R.drawable.ic_chevron_forward), null) }) else null
+    )
+}
+
+@Composable
+private fun SettingsGroup(label: Int, content: @Composable () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(stringResource(label), Modifier.padding(start = 12.dp).semantics { heading() },
+            color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+        Card(Modifier.fillMaxWidth()) { content() }
+    }
+}
+
+@Composable
+private fun SettingsDivider() = HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+
+@Composable
+private fun settingsColors() = ListItemDefaults.colors(containerColor = Color.Transparent)

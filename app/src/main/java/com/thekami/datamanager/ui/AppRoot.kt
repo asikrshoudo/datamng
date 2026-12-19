@@ -1,6 +1,12 @@
 package com.thekami.datamanager.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -30,6 +36,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -49,12 +58,14 @@ import com.thekami.datamanager.ui.apps.AppsScreen
 import com.thekami.datamanager.ui.history.HistoryScreen
 import com.thekami.datamanager.ui.settings.SettingsScreen
 import com.thekami.datamanager.ui.storage.StorageScreen
+import com.google.android.play.core.appupdate.AppUpdateManagerFactory
+import com.google.android.play.core.install.model.UpdateAvailability
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 private enum class Destination(val title: Int, val icon: Int) {
     OVERVIEW(R.string.nav_overview, R.drawable.ic_dashboard),
-    APPS(R.string.nav_apps, R.drawable.ic_apps),
+    APPS(R.string.nav_apps, R.drawable.ic_android_head),
     HISTORY(R.string.nav_history, R.drawable.ic_history),
     STORAGE(R.string.nav_storage, R.drawable.ic_storage)
 }
@@ -75,8 +86,12 @@ fun AppRoot(refreshKey: Int) {
     var period by rememberSaveable { mutableStateOf(UsagePeriod.TODAY) }
     var storageApps by rememberSaveable { mutableStateOf(false) }
     var selectedStorageApp by rememberSaveable { mutableStateOf<String?>(null) }
+    var storageDetail by rememberSaveable { mutableStateOf<String?>(null) }
+    var historyDetails by rememberSaveable { mutableStateOf(false) }
     val destinationState = rememberSaveableStateHolder()
     var update by remember { mutableStateOf<UpdateInfo?>(null) }
+    var playUpdate by remember { mutableStateOf<Boolean?>(null) }
+    val distribution = remember(context) { Distribution.detect(context) }
     val appContext = context.applicationContext
     val capabilities = remember(appContext) { Capabilities(appContext) }
     val appsRepository = remember(appContext) { AppUsageRepository(appContext, NetStatsRepository(appContext, capabilities)) }
@@ -91,9 +106,22 @@ fun AppRoot(refreshKey: Int) {
     }
 
     LaunchedEffect(Unit) {
-        if (Distribution.detect(context) == Distribution.GITHUB) {
+        if (distribution == Distribution.GITHUB) {
             val result = withContext(Dispatchers.IO) { UpdateChecker.checkGitHub(context) }
             if (result is UpdateResult.Available) update = result.info
+        }
+    }
+
+    LaunchedEffect(distribution, refreshKey) {
+        if (distribution == Distribution.PLAY) {
+            AppUpdateManagerFactory.create(appContext).appUpdateInfo
+                .addOnSuccessListener { info ->
+                    playUpdate = when (info.updateAvailability()) {
+                        UpdateAvailability.UPDATE_AVAILABLE, UpdateAvailability.DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS -> true
+                        UpdateAvailability.UPDATE_NOT_AVAILABLE -> false
+                        else -> null
+                    }
+                }.addOnFailureListener { playUpdate = null }
         }
     }
 
@@ -103,18 +131,23 @@ fun AppRoot(refreshKey: Int) {
             selectedUid != null -> selectedUid = null
             destination == Destination.STORAGE && selectedStorageApp != null -> selectedStorageApp = null
             destination == Destination.STORAGE && storageApps -> storageApps = false
+            destination == Destination.STORAGE && storageDetail != null -> storageDetail = null
+            destination == Destination.HISTORY && historyDetails -> historyDetails = false
             else -> destination = Destination.OVERVIEW
         }
     }
 
     if (showSettings) {
-        SettingsScreen(onBack = { showSettings = false })
-    } else BoxWithConstraints(Modifier.fillMaxSize()) {
+        SettingsScreen(refreshKey = refreshKey, playUpdate = playUpdate, onBack = { showSettings = false })
+    } else BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         val useRail = maxWidth >= 600.dp && maxHeight >= 320.dp
+        val endDirection = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1 else -1
         fun select(item: Destination) {
             if (item != destination) {
                 destination = item
                 selectedUid = null
+                historyDetails = false
+                storageDetail = null
             }
         }
         Scaffold(
@@ -146,21 +179,29 @@ fun AppRoot(refreshKey: Int) {
                         )
                     }
                 }
-                Box(Modifier.weight(1f)) {
-                    destinationState.SaveableStateProvider(destination.name) {
-                        when (destination) {
-                            Destination.OVERVIEW -> HomeScreen(refreshKey, update, period, { period = it }, appSamples,
-                                onPhonePermissionChanged = { appsRetry++ }, onOpenSettings = { showSettings = true }) {
-                                selectedUid = it
-                                destination = Destination.APPS
-                            }
-                            Destination.APPS -> AppsScreen(period, { period = it }, selectedUid, appSamples, { appsRetry++ }) { selectedUid = it }
-                            Destination.HISTORY -> HistoryScreen(refreshKey)
-                            Destination.STORAGE -> StorageScreen(refreshKey, storageApps, { storageApps = it }, selectedStorageApp) {
-                                selectedStorageApp = it
+                Box(Modifier.weight(1f).clipToBounds()) {
+                        AnimatedContent(targetState = destination, modifier = Modifier.fillMaxSize(),
+                            transitionSpec = {
+                                val direction = if (targetState.ordinal > initialState.ordinal) endDirection else -endDirection
+                                slideInHorizontally(tween(250)) { it * direction } togetherWith
+                                    slideOutHorizontally(tween(250)) { -it * direction }
+                            }, label = "dashboard destination") { screen ->
+                            destinationState.SaveableStateProvider(screen.name) {
+                                when (screen) {
+                                    Destination.OVERVIEW -> HomeScreen(refreshKey, update, playUpdate == true, period, { period = it }, appSamples,
+                                        onPhonePermissionChanged = { appsRetry++ }, onOpenSettings = { showSettings = true }) {
+                                        selectedUid = it
+                                        destination = Destination.APPS
+                                    }
+                                    Destination.APPS -> AppsScreen(period, { period = it }, selectedUid, appSamples, { appsRetry++ }) { selectedUid = it }
+                                    Destination.HISTORY -> HistoryScreen(refreshKey, historyDetails) { historyDetails = it }
+                                    Destination.STORAGE -> StorageScreen(refreshKey, storageApps, { storageApps = it }, storageDetail,
+                                        { storageDetail = it }, selectedStorageApp) {
+                                        selectedStorageApp = it
+                                    }
+                                }
                             }
                         }
-                    }
                 }
             }
         }

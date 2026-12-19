@@ -7,84 +7,168 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import android.text.format.Formatter
+import android.os.SystemClock
 import android.util.Log
-import android.view.View
-import android.widget.RemoteViews
 import com.thekami.datamanager.MainActivity
-import com.thekami.datamanager.R
-import com.thekami.datamanager.data.AppUsageRepository
 import com.thekami.datamanager.data.Capabilities
 import com.thekami.datamanager.data.NetStatsRepository
+import com.thekami.datamanager.data.NetworkUsage
 import com.thekami.datamanager.data.StorageRepository
 import com.thekami.datamanager.data.UsagePeriod
+import com.thekami.datamanager.data.VolumeSpace
+import com.thekami.datamanager.data.dailyRanges
+import java.util.TimeZone
 import java.util.concurrent.Executors
 
-class UsageWidget : AppWidgetProvider() {
-    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = refresh(context, manager, ids)
+internal data class WidgetData(
+    val today: NetworkUsage? = null,
+    val history: List<Long?>? = null,
+    val internal: VolumeSpace? = null,
+    val sd: VolumeSpace? = null,
+    val measuredAt: Long? = null
+)
+
+open class UsageWidget : AppWidgetProvider() {
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = enqueue(context)
 
     override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) =
-        refresh(context, manager, intArrayOf(id))
+        enqueue(context)
 
-    private fun refresh(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        if (ids.isEmpty()) return
+    override fun onReceive(context: Context, intent: Intent) {
+        when (intent.action) {
+            REFRESH -> enqueue(context, manual = true)
+            RELOAD -> enqueue(context)
+            else -> super.onReceive(context, intent)
+        }
+    }
+
+    private fun enqueue(context: Context, manual: Boolean = false) {
+        val started = SystemClock.elapsedRealtime()
+        synchronized(lock) {
+            if (manual && (running || started - lastManual < MANUAL_INTERVAL)) return
+            if (running) {
+                rerender = true
+                return
+            }
+            running = true
+            if (manual) lastManual = started
+        }
         val pending = goAsync()
-        executor.execute {
+        val app = context.applicationContext
+        worker.execute {
             try {
-                val caps = Capabilities(context)
-                val access = caps.hasUsageAccess()
-                val stats = NetStatsRepository(context, caps)
-                val sizes = ids.associateWith { manager.getAppWidgetOptions(it).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT) }
-                val usage = if (access) stats.usage(UsagePeriod.TODAY) else null
-                val storage = if (sizes.values.any { it >= MEDIUM }) StorageRepository(context).internalSpace() else null
-                val top = if (access && sizes.values.any { it >= LARGE }) {
-                    AppUsageRepository(context, stats).usage(UsagePeriod.TODAY)
-                        ?.maxByOrNull { it.usage.reported?.total ?: 0L }
-                        ?.takeIf { (it.usage.reported?.total ?: 0L) > 0L }
-                } else null
-                val open = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java),
-                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-                fun format(bytes: Long?) = bytes?.let { Formatter.formatShortFileSize(context, it) }
-                    ?: context.getString(R.string.usage_unavailable)
-                sizes.forEach { (id, height) ->
-                    val views = RemoteViews(context.packageName, R.layout.widget_usage)
-                    views.setOnClickPendingIntent(R.id.widget_root, open)
-                    views.setTextViewText(R.id.widget_label, context.getString(
-                        if (usage?.isComplete == true) R.string.widget_today else R.string.widget_reported))
-                    views.setTextViewText(R.id.widget_total, if (access) format(usage?.reported?.total)
-                        else context.getString(R.string.usage_access_title))
-                    views.setViewVisibility(R.id.widget_networks, if (height >= MEDIUM) View.VISIBLE else View.GONE)
-                    views.setTextViewText(R.id.widget_networks, context.getString(
-                        if (usage?.mobileIsDefaultSubscriptionOnly == true) R.string.widget_network_default else R.string.widget_network,
-                        format(usage?.wifi?.total), format(usage?.mobile?.total)))
-                    views.setViewVisibility(R.id.widget_storage, if (height >= MEDIUM) View.VISIBLE else View.GONE)
-                    views.setTextViewText(R.id.widget_storage, context.getString(R.string.widget_storage,
-                        format(storage?.used), format(storage?.available)))
-                    views.setViewVisibility(R.id.widget_top, if (height >= LARGE) View.VISIBLE else View.GONE)
-                    views.setTextViewText(R.id.widget_top, context.getString(R.string.widget_top,
-                        top?.label ?: context.getString(R.string.usage_unavailable)))
-                    manager.updateAppWidget(id, views)
+                render(app, manual, started + WORK_BUDGET)
+                // A resize or settings change during the read must not leave a stale layout.
+                while (synchronized(lock) {
+                        if (rerender) {
+                            rerender = false
+                            true
+                        } else {
+                            running = false
+                            false
+                        }
+                    }) {
+                    render(app, false, started + WORK_BUDGET)
                 }
             } catch (e: RuntimeException) {
-                Log.w("UsageWidget", "Unable to refresh usage widget", e)
+                Log.w("UsageWidget", "Unable to refresh widgets", e)
+                synchronized(lock) { running = false; rerender = false }
             } finally {
                 pending?.finish()
             }
         }
     }
 
+    private fun render(context: Context, manual: Boolean, deadline: Long) {
+        val manager = AppWidgetManager.getInstance(context)
+        val targets = providers.flatMap { (provider, preset) ->
+            manager.getAppWidgetIds(ComponentName(context, provider)).map { id ->
+                id to preset
+            }
+        }.toMap()
+        if (targets.isEmpty()) return
+        val prefs = WidgetPreferences.load(context)
+        val large = WidgetSize.LARGE in targets.values
+        val caps = Capabilities(context)
+        val allowed = caps.hasUsageAccess()
+        val now = System.currentTimeMillis()
+        val today = UsagePeriod.TODAY.range(now)
+        val elapsed = SystemClock.elapsedRealtime()
+        val request = Request(today.start, TimeZone.getDefault().id, allowed, large && prefs.chart && allowed,
+            large && prefs.storage && prefs.internal, large && prefs.storage && prefs.sd)
+        val previous = cache?.takeIf { it.request.day == request.day && it.request.zone == request.zone && it.request.allowed == allowed }
+        if (manual) publish(context, manager, targets, prefs, previous?.data ?: WidgetData(), refreshing = true)
+
+        val fresh = previous?.takeIf { !manual && elapsed - it.elapsed < CACHE_INTERVAL }
+        val data = if (fresh != null && fresh.request == request) {
+            fresh.data
+        } else {
+            val storage = StorageRepository(context)
+            val internal = if (request.internal) runCatching { storage.internalSpace() }.getOrNull() else null
+            val sd = if (request.sd) runCatching { storage.removableSpace().firstOrNull() }.getOrNull() else null
+            val stats = if (allowed) runCatching { NetStatsRepository(context, caps) }.getOrNull() else null
+            val usage = if (today.start < today.end) stats?.usage(today) else null
+            val history = if (request.chart) fresh?.data?.history ?: run {
+                val values = dailyRanges(7, now).map { range ->
+                    val day = if (range.start == today.start) usage
+                    else if (SystemClock.elapsedRealtime() < deadline) stats?.usage(range) else null
+                    day?.takeIf { it.isComplete }?.reported?.total
+                }
+                // At the exact start of a day, dailyRanges omits the zero-length window.
+                if (values.size < 7) values + List(7 - values.size) { null } else values
+            } else null
+            WidgetData(usage, history, internal, sd, now.takeIf { usage?.reported != null || internal != null || sd != null })
+                .also { cache = Cache(request, elapsed, it) }
+        }
+        publish(context, manager, targets, WidgetPreferences.load(context), data, refreshing = false)
+    }
+
+    private fun publish(context: Context, manager: AppWidgetManager, targets: Map<Int, WidgetSize>,
+        prefs: WidgetPreferences, data: WidgetData, refreshing: Boolean) {
+        val open = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java), FLAGS)
+        val refresh = PendingIntent.getBroadcast(context, 1, Intent(context, UsageWidget::class.java).setAction(REFRESH), FLAGS)
+        val renderer = WidgetRenderer(context, prefs, data, open, refresh, refreshing)
+        targets.forEach { (id, size) ->
+            try {
+                manager.updateAppWidget(id, renderer.views(size))
+            } catch (e: RuntimeException) {
+                Log.w("UsageWidget", "Unable to update widget $id", e)
+            }
+        }
+    }
+
+    private data class Request(val day: Long, val zone: String, val allowed: Boolean, val chart: Boolean,
+        val internal: Boolean, val sd: Boolean)
+    private data class Cache(val request: Request, val elapsed: Long, val data: WidgetData)
+
     companion object {
-        private const val MEDIUM = 112
-        private const val LARGE = 164
-        private val executor = Executors.newSingleThreadExecutor()
+        private const val REFRESH = "com.thekami.datamanager.widget.REFRESH"
+        private const val RELOAD = "com.thekami.datamanager.widget.RELOAD"
+        private val FLAGS = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        private const val MANUAL_INTERVAL = 15_000L
+        private const val CACHE_INTERVAL = 30_000L
+        private const val WORK_BUDGET = 6_000L
+        private val lock = Any()
+        private val worker = Executors.newSingleThreadExecutor()
+        private var running = false
+        private var rerender = false
+        private var lastManual = -MANUAL_INTERVAL
+        private var cache: Cache? = null // Worker thread only.
+        private val providers = listOf(
+            UsageWidget::class.java to WidgetSize.SMALL,
+            MediumUsageWidget::class.java to WidgetSize.MEDIUM,
+            LargeUsageWidget::class.java to WidgetSize.LARGE
+        )
 
         fun requestUpdate(context: Context) {
             val component = ComponentName(context, UsageWidget::class.java)
-            val ids = AppWidgetManager.getInstance(context).getAppWidgetIds(component)
-            if (ids.isNotEmpty()) {
-                context.sendBroadcast(Intent(AppWidgetManager.ACTION_APPWIDGET_UPDATE)
-                    .setComponent(component).putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids))
+            val manager = AppWidgetManager.getInstance(context)
+            if (providers.any { (provider, _) -> manager.getAppWidgetIds(ComponentName(context, provider)).isNotEmpty() }) {
+                context.sendBroadcast(Intent(RELOAD).setComponent(component))
             }
         }
     }
 }
+
+class MediumUsageWidget : UsageWidget()
+class LargeUsageWidget : UsageWidget()

@@ -13,8 +13,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -40,6 +44,7 @@ import com.thekami.datamanager.data.NetworkUsage
 import com.thekami.datamanager.data.dailyRanges
 import com.thekami.datamanager.ui.StateCard
 import com.thekami.datamanager.ui.ListMaxWidth
+import com.thekami.datamanager.ui.LoadingSkeleton
 import com.thekami.datamanager.ui.StatRow
 import com.thekami.datamanager.ui.UsageAccessCard
 import com.thekami.datamanager.ui.formatUsage
@@ -65,14 +70,13 @@ private enum class Network(val label: Int) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HistoryScreen(refreshKey: Int) {
+fun HistoryScreen(refreshKey: Int, details: Boolean, showDetails: (Boolean) -> Unit) {
     val context = LocalContext.current.applicationContext
     val capabilities = remember(context) { Capabilities(context) }
     val stats = remember(context) { NetStatsRepository(context, capabilities) }
     var days by rememberSaveable { mutableIntStateOf(7) }
     var retry by remember { mutableIntStateOf(0) }
     var network by rememberSaveable { mutableStateOf(Network.ALL) }
-    var expanded by rememberSaveable(days) { mutableStateOf(false) }
     val allowed = remember(refreshKey, retry) { capabilities.hasUsageAccess() }
     val history by produceState<List<Day>?>(null, Triple(days, refreshKey, retry)) {
         value = null
@@ -85,13 +89,35 @@ fun HistoryScreen(refreshKey: Int) {
     }
     val records = history
     val dateFormat = remember { DateFormat.getDateInstance(DateFormat.MEDIUM) }
-    Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.nav_history)) }) }) { padding ->
+    val overviewList = rememberLazyListState()
+    val detailsList = rememberLazyListState()
+    Scaffold(topBar = { TopAppBar(
+        title = { Text(stringResource(if (details) R.string.history_day_details else R.string.nav_history)) },
+        navigationIcon = {
+            if (details) IconButton(onClick = { showDetails(false) }) {
+                Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.back))
+            }
+        }
+    ) }) { padding ->
         LazyColumn(
             Modifier.fillMaxSize().padding(padding).wrapContentWidth().widthIn(max = ListMaxWidth).fillMaxWidth(),
+            state = if (details) detailsList else overviewList,
             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            if (!allowed) item { UsageAccessCard() } else {
+            if (!allowed) item { UsageAccessCard() } else if (details) {
+                if (records == null) item { LoadingSkeleton(rows = 4) }
+                else {
+                    item { Text(stringResource(network.label), style = MaterialTheme.typography.titleMedium) }
+                    items(records.asReversed(), key = { it.start }) { day ->
+                        Card(Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+                                HistoryDayRow(day, dateFormat, network)
+                            }
+                        }
+                    }
+                }
+            } else {
                 item {
                     Text(stringResource(R.string.history_daily), style = MaterialTheme.typography.titleLarge)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -109,7 +135,7 @@ fun HistoryScreen(refreshKey: Int) {
                     }
                 }
                 when {
-                    records == null -> item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+                    records == null -> item { LoadingSkeleton(rows = 2, chart = true) }
                     records.none { network.bytes(it.usage) != null } -> item {
                         StateCard(stringResource(R.string.no_usage_title), stringResource(R.string.history_no_records),
                             stringResource(R.string.retry)) { retry++ }
@@ -125,17 +151,13 @@ fun HistoryScreen(refreshKey: Int) {
                             Card(Modifier.fillMaxWidth()) {
                                 Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                                     Text(stringResource(R.string.history_day_details), style = MaterialTheme.typography.titleMedium)
-                                    val visible = records.asReversed().let { if (expanded) it else it.take(3) }
+                                     val visible = records.asReversed().take(3)
                                     visible.forEachIndexed { index, day ->
                                         if (index > 0) HorizontalDivider()
-                                        val bytes = network.bytes(day.usage)
-                                        val value = formatUsage(bytes)
-                                        StatRow(dateFormat.format(Date(day.start)), if (bytes != null && network == Network.ALL && !day.usage.isComplete) {
-                                            stringResource(R.string.history_partial_value, value)
-                                        } else value)
+                                         HistoryDayRow(day, dateFormat, network)
                                     }
-                                    if (records.size > 3) TextButton(onClick = { expanded = !expanded }) {
-                                        Text(if (expanded) stringResource(R.string.history_show_less) else stringResource(R.string.history_show_all, records.size))
+                                     if (records.size > 3) TextButton(onClick = { showDetails(true) }) {
+                                         Text(stringResource(R.string.history_show_all, records.size))
                                     }
                                 }
                             }
@@ -145,4 +167,13 @@ fun HistoryScreen(refreshKey: Int) {
             }
         }
     }
+}
+
+@Composable
+private fun HistoryDayRow(day: Day, dateFormat: DateFormat, network: Network) {
+    val bytes = network.bytes(day.usage)
+    val value = formatUsage(bytes)
+    StatRow(dateFormat.format(Date(day.start)), if (bytes != null && network == Network.ALL && !day.usage.isComplete) {
+        stringResource(R.string.history_partial_value, value)
+    } else value)
 }

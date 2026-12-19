@@ -1,0 +1,44 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root" style="@style/WidgetPanel"
+    android:gravity="center_vertical" android:padding="10dp">
+    <include layout="@layout/widget_usage_header" />
+    <include layout="@layout/widget_network_summary" />
+    <LinearLayout android:id="@+id/widget_chart_section" android:layout_width="match_parent"
+        android:layout_height="0dp" android:layout_weight="1" android:orientation="vertical"
+        android:paddingTop="6dp">
+        <TextView style="@style/WidgetLabel" android:text="@string/usage_last_seven_days" />
+        <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+            <ImageView android:id="@+id/widget_chart" android:layout_width="match_parent"
+                android:layout_height="match_parent" android:scaleType="fitXY" android:visibility="gone" />
+            <TextView android:id="@+id/widget_chart_empty" style="@style/WidgetLabel"
+                android:layout_gravity="center" android:gravity="center" android:text="@string/widget_history_unavailable" />
+        </FrameLayout>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/widget_storage_section" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:orientation="vertical" android:paddingTop="3dp">
+        <LinearLayout android:id="@+id/widget_internal_row" style="@style/WidgetRow" android:layout_height="37dp">
+            <ImageView style="@style/WidgetStorageIcon" android:src="@drawable/ic_phone_storage" android:tint="@color/widget_wifi_ink" />
+            <LinearLayout style="@style/WidgetStorageText">
+                <TextView style="@style/WidgetLabel" android:text="@string/storage_internal" />
+                <TextView android:id="@+id/widget_internal_free" style="@style/WidgetValue" android:textSize="13sp" />
+            </LinearLayout>
+            <FrameLayout style="@style/WidgetRing">
+                <ImageView android:id="@+id/widget_internal_ring" android:layout_width="match_parent"
+                    android:layout_height="match_parent" android:importantForAccessibility="no" />
+                <TextView android:id="@+id/widget_internal_percent" style="@style/WidgetRingPercent" />
+            </FrameLayout>
+        </LinearLayout>
+        <LinearLayout android:id="@+id/widget_sd_row" style="@style/WidgetRow" android:layout_height="37dp">
+            <ImageView style="@style/WidgetStorageIcon" android:src="@drawable/ic_sd_storage" android:tint="@color/widget_mobile_ink" />
+            <LinearLayout style="@style/WidgetStorageText">
+                <TextView android:id="@+id/widget_sd_label" style="@style/WidgetLabel" android:text="@string/widget_sd_card" />
+                <TextView android:id="@+id/widget_sd_free" style="@style/WidgetValue" android:textSize="13sp" />
+            </LinearLayout>
+            <FrameLayout style="@style/WidgetRing">
+                <ImageView android:id="@+id/widget_sd_ring" android:layout_width="match_parent"
+                    android:layout_height="match_parent" android:importantForAccessibility="no" />
+                <TextView android:id="@+id/widget_sd_percent" style="@style/WidgetRingPercent" />
+            </FrameLayout>
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>
