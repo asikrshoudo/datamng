@@ -52,6 +52,7 @@ import com.thekami.datamanager.data.UpdateChecker
 import com.thekami.datamanager.data.UpdateResult
 import com.thekami.datamanager.openLink
 import com.thekami.datamanager.openPlayListing
+import com.thekami.datamanager.ui.DataManagerMark
 import com.thekami.datamanager.ui.ListMaxWidth
 import com.thekami.datamanager.ui.theme.AppFont
 import com.thekami.datamanager.ui.theme.AppTheme
@@ -65,7 +66,7 @@ import kotlinx.coroutines.withContext
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SettingsScreen(refreshKey: Int, playUpdate: Boolean?, githubUpdate: UpdateResult?,
-    onGitHubUpdate: (UpdateResult) -> Unit, onBack: () -> Unit) {
+    onGitHubUpdate: (UpdateResult) -> Unit, onShowReleaseNotes: () -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
     val distribution = remember(context) { Distribution.detect(context) }
     var showWidgets by rememberSaveable { mutableStateOf(false) }
@@ -92,15 +93,15 @@ internal fun SettingsScreen(refreshKey: Int, playUpdate: Boolean?, githubUpdate:
             if (showWidgets) {
                 LargeWidgetSettings(refreshKey)
             } else {
-                UpdateSettings(distribution, playUpdate, githubUpdate, onGitHubUpdate)
+                UpdateSettings(distribution, playUpdate, githubUpdate, onGitHubUpdate, onShowReleaseNotes)
                 AppearanceSettings()
                 SettingsGroup(R.string.settings_home_screen) {
                     SettingsRow(stringResource(R.string.settings_widgets), stringResource(R.string.settings_widgets_note),
                         R.drawable.ic_dashboard, chevron = true) { showWidgets = true }
                 }
+                CommunityLinks()
                 LegalSettings()
                 if (distribution != Distribution.UNKNOWN) DistributionLinks(distribution)
-                CommunityLinks()
             }
         }
     }
@@ -136,12 +137,17 @@ private fun AppearanceSettings() {
         AppearancePicker(R.string.appearance_theme, appearance.theme, AppTheme.entries, { it.label }) {
             change(appearance.copy(theme = it))
         }
+        SettingsDivider()
+        SettingsToggle(R.string.appearance_extra_animations, appearance.extraAnimations,
+            summary = R.string.appearance_extra_animations_note) {
+            change(appearance.copy(extraAnimations = it))
+        }
     }
 }
 
 @Composable
 private fun UpdateSettings(distribution: Distribution, playUpdate: Boolean?, response: UpdateResult?,
-    onGitHubUpdate: (UpdateResult) -> Unit) {
+    onGitHubUpdate: (UpdateResult) -> Unit, onShowReleaseNotes: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var checking by remember { mutableStateOf(false) }
@@ -149,7 +155,7 @@ private fun UpdateSettings(distribution: Distribution, playUpdate: Boolean?, res
         ListItem(
             headlineContent = { Text(stringResource(R.string.settings_version)) },
             supportingContent = { Text(UpdateChecker.currentVersionName(context)) },
-            leadingContent = { Icon(painterResource(R.drawable.ic_launcher), null, tint = Color.Unspecified) },
+            leadingContent = { DataManagerMark() },
             colors = settingsColors()
         )
         if (distribution == Distribution.PLAY) {
@@ -195,6 +201,9 @@ private fun UpdateSettings(distribution: Distribution, playUpdate: Boolean?, res
             SettingsRow(stringResource(R.string.settings_updates), stringResource(R.string.update_unknown_source),
                 R.drawable.ic_update)
         }
+        SettingsDivider()
+        SettingsRow(stringResource(R.string.whats_new), icon = R.drawable.ic_history,
+            chevron = true, onClick = onShowReleaseNotes)
     }
 }
 
@@ -243,25 +252,26 @@ private fun LargeWidgetSettings(refreshKey: Int) {
     }
     Text(stringResource(R.string.widget_picker_tip), style = MaterialTheme.typography.bodyMedium)
     SettingsGroup(R.string.widget_settings_title) {
-        WidgetToggle(R.string.widget_settings_chart, preferences.chart) { update(preferences.copy(chart = it)) }
+        SettingsToggle(R.string.widget_settings_chart, preferences.chart) { update(preferences.copy(chart = it)) }
         SettingsDivider()
-        WidgetToggle(R.string.widget_settings_storage, preferences.storage) { update(preferences.copy(storage = it)) }
+        SettingsToggle(R.string.widget_settings_storage, preferences.storage) { update(preferences.copy(storage = it)) }
     }
     if (preferences.storage) SettingsGroup(R.string.settings_storage_rows) {
-        WidgetToggle(R.string.widget_settings_internal, preferences.internal) { update(preferences.copy(internal = it)) }
+        SettingsToggle(R.string.widget_settings_internal, preferences.internal) { update(preferences.copy(internal = it)) }
         if (sdAvailable) {
             SettingsDivider()
-            WidgetToggle(R.string.widget_settings_sd, preferences.sd) { update(preferences.copy(sd = it)) }
+            SettingsToggle(R.string.widget_settings_sd, preferences.sd) { update(preferences.copy(sd = it)) }
         }
     }
 }
 
 @Composable
-private fun WidgetToggle(label: Int, checked: Boolean, onToggle: (Boolean) -> Unit) {
+private fun SettingsToggle(label: Int, checked: Boolean, summary: Int? = null, onToggle: (Boolean) -> Unit) {
     ListItem(
         modifier = Modifier.toggleable(value = checked, role = Role.Switch, onValueChange = onToggle),
         colors = settingsColors(),
         headlineContent = { Text(stringResource(label)) },
+        supportingContent = if (summary != null) ({ Text(stringResource(summary)) }) else null,
         trailingContent = { Switch(checked = checked, onCheckedChange = null) }
     )
 }

@@ -2,6 +2,8 @@
     <string name="appearance">Appearance</string>
     <string name="appearance_font">Font</string>
     <string name="appearance_theme">Color theme</string>
+    <string name="appearance_extra_animations">Extra animations</string>
+    <string name="appearance_extra_animations_note">Reveal Settings with a circle that expands from the gear.</string>
     <string name="font_system">Android default</string>
     <string name="font_ubuntu">Ubuntu everywhere</string>
     <string name="theme_wallpaper">Wallpaper colors</string>
@@ -15,6 +17,11 @@
     <string name="settings_app_updates">App and updates</string>
     <string name="settings_version">Version</string>
     <string name="settings_updates">Updates</string>
+    <string name="whats_new">What’s new</string>
+    <string name="whats_new_version">What’s new in %1$s</string>
+    <string name="release_notes_unavailable">This version does not include in-app release notes.</string>
+    <string name="update_dialog_title">Update available</string>
+    <string name="update_later">Later</string>
     <string name="update_unknown_source">Automatic updates are available for GitHub releases and Google Play installs.</string>
     <string name="settings_community">Community</string>
     <string name="settings_download">Download v%1$s</string>

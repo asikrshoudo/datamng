@@ -1,13 +1,14 @@
 package com.thekami.datamanager.data
 
 import android.content.Context
+import android.content.pm.PackageInfo
 import android.os.Build
 import com.thekami.datamanager.Links
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 
-data class UpdateInfo(val versionName: String, val url: String)
+data class UpdateInfo(val versionName: String, val url: String, val versionCode: Long)
 
 sealed interface UpdateResult {
     data class Available(val info: UpdateInfo) : UpdateResult
@@ -21,8 +22,10 @@ object UpdateChecker {
     fun currentVersionName(context: Context): String =
         context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: ""
 
-    private fun currentVersionCode(context: Context): Long {
-        val info = context.packageManager.getPackageInfo(context.packageName, 0)
+    private fun currentVersionCode(context: Context): Long =
+        versionCode(context.packageManager.getPackageInfo(context.packageName, 0))
+
+    internal fun versionCode(info: PackageInfo): Long {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             info.longVersionCode
         } else {
@@ -62,7 +65,7 @@ object UpdateChecker {
                 ?: return UpdateResult.Failed.UNAVAILABLE
 
             if (remoteCode > currentVersionCode(context)) {
-                UpdateResult.Available(UpdateInfo(tag.removePrefix("v"), url))
+                UpdateResult.Available(UpdateInfo(tag.removePrefix("v"), url, remoteCode))
             } else {
                 UpdateResult.UpToDate
             }

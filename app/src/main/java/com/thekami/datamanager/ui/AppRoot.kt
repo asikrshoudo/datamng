@@ -25,6 +25,7 @@ import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,6 +41,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -52,11 +54,15 @@ import com.thekami.datamanager.data.AppUsage
 import com.thekami.datamanager.data.AppUsageRepository
 import com.thekami.datamanager.data.Capabilities
 import com.thekami.datamanager.data.NetStatsRepository
+import com.thekami.datamanager.openLink
+import com.thekami.datamanager.openPlayListing
 import com.thekami.datamanager.ui.home.HomeScreen
 import com.thekami.datamanager.ui.apps.AppsScreen
 import com.thekami.datamanager.ui.history.HistoryScreen
 import com.thekami.datamanager.ui.settings.SettingsScreen
 import com.thekami.datamanager.ui.storage.StorageScreen
+import com.thekami.datamanager.ui.theme.LocalAppearance
+import com.google.android.play.core.appupdate.AppUpdateInfo
 import com.google.android.play.core.appupdate.AppUpdateManagerFactory
 import com.google.android.play.core.install.model.UpdateAvailability
 import kotlinx.coroutines.Dispatchers
@@ -80,6 +86,9 @@ internal sealed interface AppSamples {
 fun AppRoot(refreshKey: Int) {
     val context = LocalContext.current
     var showSettings by rememberSaveable { mutableStateOf(false) }
+    var revealOrigin by remember { mutableStateOf<Offset?>(null) }
+    var showReleaseNotes by rememberSaveable { mutableStateOf(false) }
+    val extraAnimations = LocalAppearance.current.extraAnimations
     var destination by rememberSaveable { mutableStateOf(Destination.OVERVIEW) }
     var selectedUid by rememberSaveable { mutableStateOf<Int?>(null) }
     var period by rememberSaveable { mutableStateOf(UsagePeriod.TODAY) }
@@ -89,7 +98,12 @@ fun AppRoot(refreshKey: Int) {
     var historyDetails by rememberSaveable { mutableStateOf(false) }
     val destinationState = rememberSaveableStateHolder()
     var githubUpdate by remember { mutableStateOf<UpdateResult?>(null) }
-    var playUpdate by remember { mutableStateOf<Boolean?>(null) }
+    var playInfo by remember { mutableStateOf<AppUpdateInfo?>(null) }
+    val playUpdate = when (playInfo?.updateAvailability()) {
+        UpdateAvailability.UPDATE_AVAILABLE, UpdateAvailability.DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS -> true
+        UpdateAvailability.UPDATE_NOT_AVAILABLE -> false
+        else -> null
+    }
     val distribution = remember(context) { Distribution.detect(context) }
     val appContext = context.applicationContext
     val capabilities = remember(appContext) { Capabilities(appContext) }
@@ -110,22 +124,23 @@ fun AppRoot(refreshKey: Int) {
         }
     }
 
-    LaunchedEffect(distribution, refreshKey) {
+    DisposableEffect(distribution, refreshKey) {
+        var active = true
         if (distribution == Distribution.PLAY) {
             AppUpdateManagerFactory.create(appContext).appUpdateInfo
-                .addOnSuccessListener { info ->
-                    playUpdate = when (info.updateAvailability()) {
-                        UpdateAvailability.UPDATE_AVAILABLE, UpdateAvailability.DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS -> true
-                        UpdateAvailability.UPDATE_NOT_AVAILABLE -> false
-                        else -> null
-                    }
-                }.addOnFailureListener { playUpdate = null }
+                .addOnSuccessListener { if (active) playInfo = it }
+                .addOnFailureListener { if (active) playInfo = null }
         }
+        onDispose { active = false }
     }
 
+    fun closeSettings() {
+        revealOrigin = null
+        showSettings = false
+    }
     BackHandler(enabled = showSettings || destination != Destination.OVERVIEW) {
         when {
-            showSettings -> showSettings = false
+            showSettings -> closeSettings()
             selectedUid != null -> selectedUid = null
             destination == Destination.STORAGE && selectedStorageApp != null -> selectedStorageApp = null
             destination == Destination.STORAGE && storageApps -> storageApps = false
@@ -135,50 +150,52 @@ fun AppRoot(refreshKey: Int) {
         }
     }
 
-    if (showSettings) {
+    val githubOffer = (githubUpdate as? UpdateResult.Available)?.info
+    SettingsTransition(showSettings, revealOrigin, onRevealFinished = { revealOrigin = null }, settings = {
         SettingsScreen(refreshKey = refreshKey, playUpdate = playUpdate, githubUpdate = githubUpdate,
-            onGitHubUpdate = { githubUpdate = it }, onBack = { showSettings = false })
-    } else BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        val useRail = maxWidth >= 600.dp && maxHeight >= 320.dp
-        val endDirection = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1 else -1
-        fun select(item: Destination) {
-            if (item != destination) {
-                destination = item
-                selectedUid = null
-                historyDetails = false
-                storageDetail = null
+            onGitHubUpdate = { githubUpdate = it }, onShowReleaseNotes = { showReleaseNotes = true }, onBack = ::closeSettings)
+    }) {
+        BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+            val useRail = maxWidth >= 600.dp && maxHeight >= 320.dp
+            val endDirection = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1 else -1
+            fun select(item: Destination) {
+                if (item != destination) {
+                    destination = item
+                    selectedUid = null
+                    historyDetails = false
+                    storageDetail = null
+                }
             }
-        }
-        Scaffold(
-            contentWindowInsets = WindowInsets(0, 0, 0, 0),
-            bottomBar = {
-                if (!useRail) Column {
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer, tonalElevation = 0.dp) {
-                        Destination.entries.forEach { item ->
-                            NavigationBarItem(
-                                selected = item == destination,
-                                onClick = { select(item) },
-                                icon = { Icon(painterResource(item.icon), contentDescription = null) },
-                                label = { Text(stringResource(item.title), maxLines = 1) }
-                            )
+            Scaffold(
+                contentWindowInsets = WindowInsets(0, 0, 0, 0),
+                bottomBar = {
+                    if (!useRail) Column {
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer, tonalElevation = 0.dp) {
+                            Destination.entries.forEach { item ->
+                                NavigationBarItem(
+                                    selected = item == destination,
+                                    onClick = { select(item) },
+                                    icon = { Icon(painterResource(item.icon), contentDescription = null) },
+                                    label = { Text(stringResource(item.title), maxLines = 1) }
+                                )
+                            }
                         }
                     }
                 }
-            }
-        ) { padding ->
-            Row(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
-                if (useRail) NavigationRail {
-                    Destination.entries.forEach { item ->
-                        NavigationRailItem(
-                            selected = item == destination,
-                            onClick = { select(item) },
-                            icon = { Icon(painterResource(item.icon), contentDescription = null) },
-                            label = { Text(stringResource(item.title)) }
-                        )
+            ) { padding ->
+                Row(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
+                    if (useRail) NavigationRail {
+                        Destination.entries.forEach { item ->
+                            NavigationRailItem(
+                                selected = item == destination,
+                                onClick = { select(item) },
+                                icon = { Icon(painterResource(item.icon), contentDescription = null) },
+                                label = { Text(stringResource(item.title)) }
+                            )
+                        }
                     }
-                }
-                Box(Modifier.weight(1f).clipToBounds()) {
+                    Box(Modifier.weight(1f).clipToBounds()) {
                         AnimatedContent(targetState = destination, modifier = Modifier.fillMaxSize(),
                             transitionSpec = {
                                 val direction = if (targetState.ordinal > initialState.ordinal) endDirection else -endDirection
@@ -187,8 +204,11 @@ fun AppRoot(refreshKey: Int) {
                             }, label = "dashboard destination") { screen ->
                             destinationState.SaveableStateProvider(screen.name) {
                                 when (screen) {
-                                    Destination.OVERVIEW -> HomeScreen(refreshKey, (githubUpdate as? UpdateResult.Available)?.info, playUpdate == true, period, { period = it }, appSamples,
-                                        onPhonePermissionChanged = { appsRetry++ }, onOpenSettings = { showSettings = true }) {
+                                    Destination.OVERVIEW -> HomeScreen(refreshKey, githubOffer, playUpdate == true, period, { period = it }, appSamples,
+                                        onPhonePermissionChanged = { appsRetry++ }, onOpenSettings = { center ->
+                                            revealOrigin = if (extraAnimations) center else null
+                                            showSettings = true
+                                        }) {
                                         selectedUid = it
                                         destination = Destination.APPS
                                     }
@@ -201,8 +221,23 @@ fun AppRoot(refreshKey: Int) {
                                 }
                             }
                         }
+                    }
                 }
             }
         }
     }
+
+    val playOffer = playInfo?.takeIf { playUpdate == true }
+    val offer = when {
+        githubOffer != null -> UpdateOffer(Distribution.GITHUB, githubOffer.versionCode,
+            stringResource(R.string.update_found, githubOffer.versionName), stringResource(R.string.open_latest_release)) {
+            context.openLink(githubOffer.url)
+        }
+        playOffer != null -> UpdateOffer(Distribution.PLAY, playOffer.availableVersionCode().toLong(),
+            stringResource(R.string.play_update_available), stringResource(R.string.open_google_play)) {
+            context.openPlayListing()
+        }
+        else -> null
+    }
+    ReleaseNotices(offer, showReleaseNotes) { showReleaseNotes = false }
 }

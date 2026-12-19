@@ -18,12 +18,19 @@ The single [Release workflow](../.github/workflows/release.yml) runs from `main`
 
 GitHub APKs show GitHub updates and repository actions. Installs identified by Android as Google Play use Play update checks and the rating action instead. Test Play behavior with an install from a Play testing track; sideloading doesn't exercise that path. Never commit signing credentials or `local.properties`.
 
+Before shipping user-visible changes, update [the bundled release notes](../app/src/main/res/values/release_notes.xml). Set `release_notes_version_code` to the next shared `VERSION_CODE` (the value in `version.properties` plus one) and replace the list with that release’s changes. Both channels use these offline notes but display their own version name. If the code does not match, the app does not reuse older notes.
+
+The [branding guide](branding/README.md) has the original logo, adaptive icon layers and PNG exports for the Play listing. Store artwork is kept out of the app bundle.
+
 ## Smoke-test checklist
 
 | Area | What to verify |
 | --- | --- |
 | Usage and permissions | Grant and revoke Usage Access, switch periods, inspect per-app data and a History chart point. Test the optional mobile permission and storage fallback on Android 7–9. |
 | Storage and widgets | Compare free space and used percentage, open the Android app-settings shortcut, and test with and without an accessible SD card. Add all three widget presets, test refresh and verify that the large-widget switches update only the large widget. |
+| Settings and motion | Open Settings with Extra animations off, then enable it, restart and check that the circle starts at the gear and covers the navigation bar. Try Back during the reveal. Confirm horizontal tab transitions, the Overview and Android icons, and the Discord, policy, terms and website links. |
+| Branding | Change the app color theme and confirm the Settings mark updates. On Android 13+ with a compatible launcher, toggle Themed icons and change the wallpaper palette; confirm both full-color and tinted launcher versions render without clipping. |
+| Update notices | Fresh install: no automatic What’s new. Upgrade in place: dismiss What’s new, restart and confirm it stays dismissed; reopen it from Settings and check the version and notes offline. With a newer release available, dismiss the update popup, restart and confirm it does not repeat, while manual update access stays available. Repeat from a Play test track. |
 | Phone and tablet | Test portrait, landscape, dark mode, large text, and split screen. On a wide tablet, select an app and check the side-by-side details. Narrow the window and confirm the details still work. On a phone, Back from app details should restore the list position. |
 | TV and remote | Launch from the TV launcher. Navigate using D-pad only; focus should move without changing the selected page or period until Select is pressed. Verify app icons, app details and Back, and test granting or revoking Usage Access in the system panel. Storage should remain available independently. |
 | Data availability | Confirm a Wi-Fi-only TV ranks Apps by Wi-Fi usage. Check that unavailable days don't appear as zero-valued readings and that home-screen widgets remain readable in light and dark mode. |

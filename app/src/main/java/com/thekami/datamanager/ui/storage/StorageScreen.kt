@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
@@ -24,13 +25,17 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -49,9 +54,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.thekami.datamanager.R
 import com.thekami.datamanager.ui.ContentMaxWidth
 import com.thekami.datamanager.ui.ListMaxWidth
@@ -210,24 +218,32 @@ private fun StorageHome(snapshot: Spaces?, largest: AppSpace?, modifier: Modifie
         R.drawable.ic_media_storage) { openDetail("media") }
 
     Box(Modifier.fillMaxSize().then(modifier), contentAlignment = Alignment.TopCenter) {
-        BoxWithConstraints(Modifier.widthIn(max = ContentMaxWidth).fillMaxWidth().fillMaxHeight()
-            .padding(horizontal = 14.dp, vertical = 10.dp)) {
-            val columns = if (maxWidth >= 660.dp || (maxWidth >= 440.dp && maxHeight < 420.dp)) 2 else 1
-            val compact = maxHeight < 410.dp || links.size > 5
-            Column(verticalArrangement = Arrangement.spacedBy(if (compact) 5.dp else 10.dp)) {
-                if (snapshot == null) LoadingSkeleton(rows = 1)
-                links.chunked(columns).forEach { row ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        BoxWithConstraints(Modifier.widthIn(max = ContentMaxWidth).fillMaxSize()
+            .padding(horizontal = 16.dp, vertical = 8.dp)) {
+            val density = LocalDensity.current
+            val columns = if (maxWidth >= 600.dp || (maxWidth >= 320.dp && maxHeight < 380.dp && density.fontScale <= 1.3f)) 2 else 1
+            val rows = links.chunked(columns)
+            val gap = 8.dp
+            val rowHeight = maxOf(56.dp, with(density) { 20.sp.toDp() + 16.sp.toDp() + 16.dp })
+            val progressHeight = if (snapshot == null) 12.dp else 0.dp
+            val fits = rowHeight * rows.size + gap * (rows.size - 1) + progressHeight <= maxHeight
+            // Keep the overview fixed on typical screens, but never clip actions in tiny windows or at large text sizes.
+            val scroll = if (fits) Modifier else Modifier.verticalScroll(rememberScrollState())
+            Column(Modifier.fillMaxWidth().then(scroll), verticalArrangement = Arrangement.spacedBy(gap)) {
+                if (snapshot == null) LinearProgressIndicator(Modifier.fillMaxWidth())
+                rows.forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
                         row.forEach { link ->
-                            Card(onClick = link.open, modifier = Modifier.weight(1f)) {
-                                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = if (compact) 8.dp else 14.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Card(onClick = link.open, modifier = Modifier.weight(1f),
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+                                Row(Modifier.fillMaxWidth().heightIn(min = rowHeight).padding(horizontal = 12.dp, vertical = 8.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Icon(painterResource(link.icon), null, tint = MaterialTheme.colorScheme.primary)
                                     Column(Modifier.weight(1f)) {
-                                        Text(link.title, style = MaterialTheme.typography.titleMedium, maxLines = 1,
-                                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                                        if (!compact && link.summary != null) Text(link.summary, style = MaterialTheme.typography.bodySmall,
-                                            maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                                        Text(link.title, style = MaterialTheme.typography.titleSmall, maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis)
+                                        if (link.summary != null) Text(link.summary, style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     }
                                 }
                             }

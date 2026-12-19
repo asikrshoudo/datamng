@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1728" height="760" viewBox="0 0 1728 760"><title>Data Manager • Editable masters</title><g id="DataManager-512" transform="translate(0 0)"><rect width="512" height="512" opacity="0" fill="#FFFFFF" id="Bounds-DataManager-512"/>
+  <rect id="DataManager-512-Indigo" width="512" height="512" fill="#211D46"/>
+  <g id="DataManager-512-Jay">
+    <path id="DataManager-512-Beak" fill="#C1FF72" fill-rule="evenodd" d="M389 216 Q436 222 463 243 L386 266 Z"/>
+    <path id="DataManager-512-Crest-and-mantle" fill="#A99AF6" fill-rule="evenodd" d="M65 111 C124 116 169 129 203 151 C178 130 156 105 143 80 C195 92 240 116 269 140 C345 130 400 176 400 237 C400 276 369 310 358 349 C344 399 305 426 246 426 C160 426 98 376 98 304 C98 264 116 229 144 204 C111 176 82 142 65 111 Z"/>
+    <path id="DataManager-512-Cheek-and-breast" fill="#F6F6FF" fill-rule="evenodd" d="M272 164 C332 145 400 185 400 237 C400 276 369 310 358 349 C344 399 305 426 246 426 C300 397 301 346 259 303 C216 259 221 216 278 206 C264 195 262 178 272 164 Z"/>
+    <path id="DataManager-512-Folded-wing" fill="#7867C9" fill-rule="evenodd" d="M145 222 C149 278 200 292 242 318 C293 350 287 403 246 426 C160 426 98 376 98 304 C98 269 119 244 145 222 Z"/>
+    <path id="DataManager-512-Wing-stripe" fill="#A99AF6" fill-rule="evenodd" d="M128 274 C155 335 257 327 250 398 C218 360 124 369 128 274 Z"/>
+    <path id="DataManager-512-Eye" fill="#211D46" fill-rule="evenodd" d="M361 219 C361 227.837 353.837 235 345 235 C336.163 235 329 227.837 329 219 C329 210.163 336.163 203 345 203 C353.837 203 361 210.163 361 219 Z"/>
+  </g>
+</g><g id="Jay" transform="translate(608 0)"><rect width="512" height="512" opacity="0" fill="#FFFFFF" id="Bounds-Jay"/>
+  <g id="Jay-Jay">
+    <path id="Jay-Beak" fill="#C1FF72" fill-rule="evenodd" d="M389 216 Q436 222 463 243 L386 266 Z"/>
+    <path id="Jay-Crest-and-mantle" fill="#A99AF6" fill-rule="evenodd" d="M65 111 C124 116 169 129 203 151 C178 130 156 105 143 80 C195 92 240 116 269 140 C345 130 400 176 400 237 C400 276 369 310 358 349 C344 399 305 426 246 426 C160 426 98 376 98 304 C98 264 116 229 144 204 C111 176 82 142 65 111 Z"/>
+    <path id="Jay-Cheek-and-breast" fill="#F6F6FF" fill-rule="evenodd" d="M272 164 C332 145 400 185 400 237 C400 276 369 310 358 349 C344 399 305 426 246 426 C300 397 301 346 259 303 C216 259 221 216 278 206 C264 195 262 178 272 164 Z"/>
+    <path id="Jay-Folded-wing" fill="#7867C9" fill-rule="evenodd" d="M145 222 C149 278 200 292 242 318 C293 350 287 403 246 426 C160 426 98 376 98 304 C98 269 119 244 145 222 Z"/>
+    <path id="Jay-Wing-stripe" fill="#A99AF6" fill-rule="evenodd" d="M128 274 C155 335 257 327 250 398 C218 360 124 369 128 274 Z"/>
+    <path id="Jay-Eye" fill="#211D46" fill-rule="evenodd" d="M361 219 C361 227.837 353.837 235 345 235 C336.163 235 329 227.837 329 219 C329 210.163 336.163 203 345 203 C353.837 203 361 210.163 361 219 Z"/>
+  </g>
+</g><g id="Jay-Ink" transform="translate(1216 0)"><rect width="512" height="512" opacity="0" fill="#FFFFFF" id="Bounds-Jay-Ink"/>
+  <g id="Jay-Ink-Jay">
+    <path id="Jay-Ink-Jay-silhouette" fill="#211D46" fill-rule="evenodd" d="M65 111 C124 116 169 129 203 151 C178 130 156 105 143 80 C195 92 240 116 269 140 C337 131 387 167 398 217.3 Q438 224 463 243 L397 262.7 C389 291 366 319 358 349 C344 399 305 426 246 426 C160 426 98 376 98 304 C98 264 116 229 144 204 C111 176 82 142 65 111 Z M364 219 C364 208.507 355.493 200 345 200 C334.507 200 326 208.507 326 219 C326 229.493 334.507 238 345 238 C355.493 238 364 229.493 364 219 Z M126 261 C163 328 264 311 253 399 C214 352 119 372 126 261 Z"/>
+  </g>
+</g><g id="ic_dm_foreground" transform="translate(0 630)"><rect width="108" height="108" opacity="0" fill="#FFFFFF" id="Bounds-ic_dm_foreground"/>
+  <g id="ic_dm_foreground-Jay" transform="translate(54 54) scale(0.134) translate(-256 -256)">
+    <path id="ic_dm_foreground-Beak" fill="#C1FF72" fill-rule="evenodd" d="M389 216 Q436 222 463 243 L386 266 Z"/>
+    <path id="ic_dm_foreground-Crest-and-mantle" fill="#A99AF6" fill-rule="evenodd" d="M65 111 C124 116 169 129 203 151 C178 130 156 105 143 80 C195 92 240 116 269 140 C345 130 400 176 400 237 C400 276 369 310 358 349 C344 399 305 426 246 426 C160 426 98 376 98 304 C98 264 116 229 144 204 C111 176 82 142 65 111 Z"/>
+    <path id="ic_dm_foreground-Cheek-and-breast" fill="#F6F6FF" fill-rule="evenodd" d="M272 164 C332 145 400 185 400 237 C400 276 369 310 358 349 C344 399 305 426 246 426 C300 397 301 346 259 303 C216 259 221 216 278 206 C264 195 262 178 272 164 Z"/>
+    <path id="ic_dm_foreground-Folded-wing" fill="#7867C9" fill-rule="evenodd" d="M145 222 C149 278 200 292 242 318 C293 350 287 403 246 426 C160 426 98 376 98 304 C98 269 119 244 145 222 Z"/>
+    <path id="ic_dm_foreground-Wing-stripe" fill="#A99AF6" fill-rule="evenodd" d="M128 274 C155 335 257 327 250 398 C218 360 124 369 128 274 Z"/>
+    <path id="ic_dm_foreground-Eye" fill="#211D46" fill-rule="evenodd" d="M361 219 C361 227.837 353.837 235 345 235 C336.163 235 329 227.837 329 219 C329 210.163 336.163 203 345 203 C353.837 203 361 210.163 361 219 Z"/>
+  </g>
+</g><g id="ic_dm_background" transform="translate(202 630)"><rect width="108" height="108" opacity="0" fill="#FFFFFF" id="Bounds-ic_dm_background"/>
+  <rect id="ic_dm_background-Indigo" width="108" height="108" fill="#211D46"/>
+</g><g id="ic_dm_monochrome" transform="translate(404 630)"><rect width="108" height="108" opacity="0" fill="#FFFFFF" id="Bounds-ic_dm_monochrome"/>
+  <g id="ic_dm_monochrome-Jay" transform="translate(54 54) scale(0.134) translate(-256 -256)">
+    <path id="ic_dm_monochrome-Jay-silhouette" fill="#000000" fill-rule="evenodd" d="M65 111 C124 116 169 129 203 151 C178 130 156 105 143 80 C195 92 240 116 269 140 C337 131 387 167 398 217.3 Q438 224 463 243 L397 262.7 C389 291 366 319 358 349 C344 399 305 426 246 426 C160 426 98 376 98 304 C98 264 116 229 144 204 C111 176 82 142 65 111 Z M364 219 C364 208.507 355.493 200 345 200 C334.507 200 326 208.507 326 219 C326 229.493 334.507 238 345 238 C355.493 238 364 229.493 364 219 Z M126 261 C163 328 264 311 253 399 C214 352 119 372 126 261 Z"/>
+  </g>
+</g></svg>

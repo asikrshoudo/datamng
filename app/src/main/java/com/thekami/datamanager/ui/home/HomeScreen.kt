@@ -40,6 +40,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -81,7 +83,7 @@ internal fun HomeScreen(
     onPeriodSelected: (UsagePeriod) -> Unit,
     appSamples: AppSamples,
     onPhonePermissionChanged: () -> Unit,
-    onOpenSettings: () -> Unit,
+    onOpenSettings: (Offset?) -> Unit,
     onOpenApp: (Int) -> Unit
 ) {
     val context = LocalContext.current
@@ -94,6 +96,7 @@ internal fun HomeScreen(
     ) { permissionTick++; onPhonePermissionChanged() }
 
     var state by remember(period) { mutableStateOf<HomeState>(HomeState.Loading) }
+    var gearCenter by remember { mutableStateOf<Offset?>(null) }
 
     LaunchedEffect(period, refreshKey, permissionTick) {
         state = if (!capabilities.hasUsageAccess()) {
@@ -108,7 +111,9 @@ internal fun HomeScreen(
             TopAppBar(
                 title = { Text(stringResource(R.string.nav_overview)) },
                 actions = {
-                    IconButton(onClick = onOpenSettings) {
+                    IconButton(onClick = { onOpenSettings(gearCenter) }, modifier = Modifier.onGloballyPositioned {
+                        gearCenter = it.localToRoot(Offset(it.size.width / 2f, it.size.height / 2f))
+                    }) {
                         Icon(
                             painterResource(R.drawable.ic_settings),
                             contentDescription = stringResource(R.string.settings)
