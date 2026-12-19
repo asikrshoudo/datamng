@@ -14,7 +14,7 @@ Android Studio contributors can open the repository as an Android project. On a 
 
 ## Release process
 
-The single [Release workflow](../.github/workflows/release.yml) runs from `main`. It publishes two signed assets in one GitHub Release: the APK for sideloading and the AAB for manual Play Console upload. They share a source commit, package name, signing configuration, and automatically incremented `versionCode`. APK names follow the `0.1.x` series; AAB version names follow the Play sequence, such as `1.0.10` → `2.0.1`. The old `play` branch is retained for history, not releases.
+The single [Release workflow](../.github/workflows/release.yml) runs from `main`. Normal pushes publish one signed universal APK. To include a signed AAB for manual Play Console upload, run the same workflow manually from `main` with **Also build a signed Play App Bundle** enabled. Both assets then share the signing configuration and incremented `versionCode`; the Play display version only advances when building a bundle. The old `play` branch is retained for history, not releases.
 
 GitHub APKs show GitHub updates and repository actions. Installs identified by Android as Google Play use Play update checks and the rating action instead. Test Play behavior with an install from a Play testing track; sideloading doesn't exercise that path. Never commit signing credentials or `local.properties`.
 
@@ -35,3 +35,5 @@ The [branding guide](branding/README.md) has the original logo, adaptive icon la
 | Phone and tablet | Test portrait, landscape, dark mode, large text, and split screen. On a wide tablet, select an app and check the side-by-side details. Narrow the window and confirm the details still work. On a phone, Back from app details should restore the list position. |
 | TV and remote | Launch from the TV launcher. Navigate using D-pad only; focus should move without changing the selected page or period until Select is pressed. Verify app icons, app details and Back, and test granting or revoking Usage Access in the system panel. Storage should remain available independently. |
 | Data availability | Confirm a Wi-Fi-only TV ranks Apps by Wi-Fi usage. Check that unavailable days don't appear as zero-valued readings and that home-screen widgets remain readable in light and dark mode. |
+
+Widget CI tests cover size policy and gaps in measured history. They do not render a launcher. Before rollout, add all three presets in a pre-Android 12 and an Android 12+ launcher, rotate and resize, and check large text, night mode and wallpaper colors. Add two large instances; customize one and verify that the other remains unchanged, including after reboot. Test refresh and Overview/History/Storage taps, missing usage permission and SD insertion/removal. Delete all instances and confirm Widget Settings disappears. Verify tablet/ChromeOS split windows and TV D-pad focus separately on those platforms.
