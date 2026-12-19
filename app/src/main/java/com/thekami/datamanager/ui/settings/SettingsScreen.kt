@@ -64,7 +64,8 @@ import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(refreshKey: Int, playUpdate: Boolean?, onBack: () -> Unit) {
+internal fun SettingsScreen(refreshKey: Int, playUpdate: Boolean?, githubUpdate: UpdateResult?,
+    onGitHubUpdate: (UpdateResult) -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
     val distribution = remember(context) { Distribution.detect(context) }
     var showWidgets by rememberSaveable { mutableStateOf(false) }
@@ -91,14 +92,15 @@ fun SettingsScreen(refreshKey: Int, playUpdate: Boolean?, onBack: () -> Unit) {
             if (showWidgets) {
                 LargeWidgetSettings(refreshKey)
             } else {
+                UpdateSettings(distribution, playUpdate, githubUpdate, onGitHubUpdate)
                 AppearanceSettings()
                 SettingsGroup(R.string.settings_home_screen) {
                     SettingsRow(stringResource(R.string.settings_widgets), stringResource(R.string.settings_widgets_note),
                         R.drawable.ic_dashboard, chevron = true) { showWidgets = true }
                 }
-                UpdateSettings(distribution, playUpdate)
                 LegalSettings()
                 if (distribution != Distribution.UNKNOWN) DistributionLinks(distribution)
+                CommunityLinks()
             }
         }
     }
@@ -138,10 +140,10 @@ private fun AppearanceSettings() {
 }
 
 @Composable
-private fun UpdateSettings(distribution: Distribution, playUpdate: Boolean?) {
+private fun UpdateSettings(distribution: Distribution, playUpdate: Boolean?, response: UpdateResult?,
+    onGitHubUpdate: (UpdateResult) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var result by remember { mutableStateOf<UpdateResult?>(null) }
     var checking by remember { mutableStateOf(false) }
     SettingsGroup(R.string.settings_app_updates) {
         ListItem(
@@ -158,7 +160,6 @@ private fun UpdateSettings(distribution: Distribution, playUpdate: Boolean?) {
                 null -> R.string.play_update_managed
             }), R.drawable.ic_update, onClick = if (playUpdate == true) ({ context.openPlayListing() }) else null)
         } else if (distribution == Distribution.GITHUB) {
-            val response = result
             val status = if (checking) stringResource(R.string.update_checking) else when (response) {
                 is UpdateResult.Available -> stringResource(R.string.update_found, response.info.versionName)
                 UpdateResult.UpToDate -> stringResource(R.string.update_current)
@@ -172,7 +173,7 @@ private fun UpdateSettings(distribution: Distribution, playUpdate: Boolean?) {
                 checking = true
                 scope.launch {
                     try {
-                        result = withContext(Dispatchers.IO) { UpdateChecker.checkGitHub(context) }
+                        onGitHubUpdate(withContext(Dispatchers.IO) { UpdateChecker.checkGitHub(context) })
                     } finally {
                         checking = false
                     }
@@ -189,6 +190,10 @@ private fun UpdateSettings(distribution: Distribution, playUpdate: Boolean?) {
                     context.openLink(Links.GITHUB_LATEST_RELEASE)
                 }
             }
+        } else {
+            SettingsDivider()
+            SettingsRow(stringResource(R.string.settings_updates), stringResource(R.string.update_unknown_source),
+                R.drawable.ic_update)
         }
     }
 }
@@ -205,12 +210,20 @@ private fun DistributionLinks(distribution: Distribution) {
             SettingsRow(stringResource(R.string.github_source), icon = R.drawable.ic_link) { context.openLink(Links.GITHUB) }
             SettingsDivider()
             SettingsRow(stringResource(R.string.github_star), icon = R.drawable.ic_star) { context.openLink(Links.GITHUB) }
-            val links = listOf("Discord" to Links.DISCORD, "Instagram" to Links.INSTAGRAM, "Facebook" to Links.FACEBOOK,
-                stringResource(R.string.settings_donate) to Links.DONATE)
-            links.filter { it.second.isNotBlank() }.forEach { (name, url) ->
-                SettingsDivider()
-                SettingsRow(name, icon = R.drawable.ic_link) { context.openLink(url) }
-            }
+        }
+    }
+}
+
+@Composable
+private fun CommunityLinks() {
+    val context = LocalContext.current
+    val links = listOf("Discord" to Links.DISCORD, "Instagram" to Links.INSTAGRAM, "Facebook" to Links.FACEBOOK,
+        stringResource(R.string.settings_donate) to Links.DONATE).filter { it.second.isNotBlank() }
+    if (links.isEmpty()) return
+    SettingsGroup(R.string.settings_community) {
+        links.forEachIndexed { index, (name, url) ->
+            if (index > 0) SettingsDivider()
+            SettingsRow(name, icon = R.drawable.ic_link) { context.openLink(url) }
         }
     }
 }
@@ -228,6 +241,7 @@ private fun LargeWidgetSettings(refreshKey: Int) {
         preferences = next
         next.save(context)
     }
+    Text(stringResource(R.string.widget_picker_tip), style = MaterialTheme.typography.bodyMedium)
     SettingsGroup(R.string.widget_settings_title) {
         WidgetToggle(R.string.widget_settings_chart, preferences.chart) { update(preferences.copy(chart = it)) }
         SettingsDivider()

@@ -10,10 +10,13 @@
     <string name="theme_forest">Forest</string>
     <string name="settings_home_screen">Home screen</string>
     <string name="settings_widgets">Widgets</string>
-    <string name="settings_widgets_note">Choose what the 4×4 widget displays</string>
+    <string name="settings_widgets_note">Home screen presets: 2×1, 4×2 and 4×4</string>
+    <string name="widget_picker_tip">To add a widget, open your launcher’s widget picker and look for Data Manager.</string>
     <string name="settings_app_updates">App and updates</string>
     <string name="settings_version">Version</string>
     <string name="settings_updates">Updates</string>
+    <string name="update_unknown_source">Automatic updates are available for GitHub releases and Google Play installs.</string>
+    <string name="settings_community">Community</string>
     <string name="settings_download">Download v%1$s</string>
     <string name="settings_links">Links</string>
     <string name="settings_legal">Legal &amp; about</string>

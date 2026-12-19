@@ -17,13 +17,17 @@ internal enum class Distribution {
                     pm.getInstallSourceInfo(pkg).installingPackageName
                 } else pm.getInstallerPackageName(pkg)
             }.getOrNull()
-            if (installer == "com.android.vending") return PLAY
-
             val marker = runCatching {
                 pm.getApplicationInfo(pkg, PackageManager.GET_META_DATA).metaData
                     ?.getString("com.thekami.datamanager.DISTRIBUTION_CHANNEL")
             }.getOrNull()
-            return if (marker == "github") GITHUB else UNKNOWN
+            // The APK's build channel is more reliable than the installer attribution
+            // for a sideloaded GitHub release.
+            return when {
+                marker == "github" -> GITHUB
+                installer == "com.android.vending" -> PLAY
+                else -> UNKNOWN
+            }
         }
     }
 }

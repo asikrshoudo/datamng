@@ -96,6 +96,13 @@ jobs:
           PY
           apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
           "$apksigner" verify --verbose "$apk"
+          manifest=$("$(dirname "$apksigner")/aapt2" dump xmltree --file AndroidManifest.xml "$apk")
+          for entry in com.thekami.datamanager.DISTRIBUTION_CHANNEL '"github"' '.widget.UsageWidget"' '.widget.MediumUsageWidget"' '.widget.LargeUsageWidget"'; do
+            if ! grep -Fq -- "$entry" <<< "$manifest"; then
+              echo "::error::Release APK manifest is missing $entry"
+              exit 1
+            fi
+          done
           cp "$apk" "DataManager-v$APK_VERSION.apk"
 
           gradle :app:bundleRelease -PdistributionChannel=play "-PappVersionName=$PLAY_VERSION" --no-daemon --stacktrace

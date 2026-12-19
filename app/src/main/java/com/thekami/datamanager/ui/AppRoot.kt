@@ -46,7 +46,6 @@ import androidx.compose.ui.unit.dp
 import com.thekami.datamanager.R
 import com.thekami.datamanager.data.UpdateChecker
 import com.thekami.datamanager.data.Distribution
-import com.thekami.datamanager.data.UpdateInfo
 import com.thekami.datamanager.data.UpdateResult
 import com.thekami.datamanager.data.UsagePeriod
 import com.thekami.datamanager.data.AppUsage
@@ -89,7 +88,7 @@ fun AppRoot(refreshKey: Int) {
     var storageDetail by rememberSaveable { mutableStateOf<String?>(null) }
     var historyDetails by rememberSaveable { mutableStateOf(false) }
     val destinationState = rememberSaveableStateHolder()
-    var update by remember { mutableStateOf<UpdateInfo?>(null) }
+    var githubUpdate by remember { mutableStateOf<UpdateResult?>(null) }
     var playUpdate by remember { mutableStateOf<Boolean?>(null) }
     val distribution = remember(context) { Distribution.detect(context) }
     val appContext = context.applicationContext
@@ -105,10 +104,9 @@ fun AppRoot(refreshKey: Int) {
         }
     }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(distribution) {
         if (distribution == Distribution.GITHUB) {
-            val result = withContext(Dispatchers.IO) { UpdateChecker.checkGitHub(context) }
-            if (result is UpdateResult.Available) update = result.info
+            githubUpdate = withContext(Dispatchers.IO) { UpdateChecker.checkGitHub(context) }
         }
     }
 
@@ -138,7 +136,8 @@ fun AppRoot(refreshKey: Int) {
     }
 
     if (showSettings) {
-        SettingsScreen(refreshKey = refreshKey, playUpdate = playUpdate, onBack = { showSettings = false })
+        SettingsScreen(refreshKey = refreshKey, playUpdate = playUpdate, githubUpdate = githubUpdate,
+            onGitHubUpdate = { githubUpdate = it }, onBack = { showSettings = false })
     } else BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         val useRail = maxWidth >= 600.dp && maxHeight >= 320.dp
         val endDirection = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1 else -1
@@ -188,7 +187,7 @@ fun AppRoot(refreshKey: Int) {
                             }, label = "dashboard destination") { screen ->
                             destinationState.SaveableStateProvider(screen.name) {
                                 when (screen) {
-                                    Destination.OVERVIEW -> HomeScreen(refreshKey, update, playUpdate == true, period, { period = it }, appSamples,
+                                    Destination.OVERVIEW -> HomeScreen(refreshKey, (githubUpdate as? UpdateResult.Available)?.info, playUpdate == true, period, { period = it }, appSamples,
                                         onPhonePermissionChanged = { appsRetry++ }, onOpenSettings = { showSettings = true }) {
                                         selectedUid = it
                                         destination = Destination.APPS
