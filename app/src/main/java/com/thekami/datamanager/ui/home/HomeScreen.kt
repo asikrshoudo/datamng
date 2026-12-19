@@ -30,7 +30,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -55,6 +54,7 @@ import com.thekami.datamanager.data.UsagePeriod
 import com.thekami.datamanager.openLink
 import com.thekami.datamanager.openPlayListing
 import com.thekami.datamanager.ui.StateCard
+import com.thekami.datamanager.ui.DashboardTopBar
 import com.thekami.datamanager.ui.AdaptivePanels
 import com.thekami.datamanager.ui.AppSamples
 import com.thekami.datamanager.ui.LoadingSkeleton
@@ -108,8 +108,8 @@ internal fun HomeScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.nav_overview)) },
+            DashboardTopBar(
+                title = stringResource(R.string.nav_overview),
                 actions = {
                     IconButton(onClick = { onOpenSettings(gearCenter) }, modifier = Modifier.onGloballyPositioned {
                         gearCenter = it.localToRoot(Offset(it.size.width / 2f, it.size.height / 2f))
@@ -191,7 +191,7 @@ private fun TopApps(samples: AppSamples, onOpenApp: (Int) -> Unit) {
     if (apps.isEmpty()) {
         if (samples == AppSamples.Loading) LoadingSkeleton(rows = 2)
         else Text(stringResource(R.string.no_top_apps), style = MaterialTheme.typography.bodyMedium)
-    } else Card(Modifier.fillMaxWidth()) {
+    } else Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
         apps.forEachIndexed { index, app ->
             if (index > 0) HorizontalDivider(Modifier.padding(horizontal = 14.dp))
             Row(Modifier.padding(horizontal = 14.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -225,7 +225,7 @@ internal fun PeriodPicker(selected: UsagePeriod, onPeriodSelected: (UsagePeriod)
 private fun UsageSummary(usage: NetworkUsage, period: UsagePeriod) {
     val reported = usage.reported
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.primaryContainer
         )
@@ -254,7 +254,7 @@ private fun UsageSummary(usage: NetworkUsage, period: UsagePeriod) {
 private fun UsageBreakdown(usage: NetworkUsage) {
     Text(stringResource(R.string.usage_breakdown), style = MaterialTheme.typography.titleLarge)
     Spacer(Modifier.height(8.dp))
-    Card(modifier = Modifier.fillMaxWidth()) {
+    Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
         Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
             UsageRows(usage)
         }

@@ -52,6 +52,13 @@
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.MEDIA_MOUNTED" />
+                <action android:name="android.intent.action.MEDIA_UNMOUNTED" />
+                <action android:name="android.intent.action.MEDIA_REMOVED" />
+                <action android:name="android.intent.action.MEDIA_BAD_REMOVAL" />
+                <data android:scheme="file" />
+            </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/usage_widget" />
         </receiver>
         <receiver android:name=".widget.MediumUsageWidget" android:exported="false" android:label="@string/widget_picker_medium">

@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -34,7 +36,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -59,6 +60,7 @@ import com.thekami.datamanager.data.SharedMedia
 import com.thekami.datamanager.data.StorageRepository
 import com.thekami.datamanager.data.VolumeSpace
 import com.thekami.datamanager.ui.StateCard
+import com.thekami.datamanager.ui.DashboardTopBar
 import com.thekami.datamanager.ui.StatRow
 import com.thekami.datamanager.ui.UsageAccessCard
 import com.thekami.datamanager.ui.apps.AppIcon
@@ -105,7 +107,7 @@ fun StorageScreen(refreshKey: Int, appsOpen: Boolean, setAppsOpen: (Boolean) -> 
         else -> R.string.nav_storage
     }
     Scaffold(topBar = {
-        TopAppBar(title = { Text(stringResource(title)) }, navigationIcon = {
+        DashboardTopBar(title = stringResource(title), navigationIcon = {
             if (appsOpen || detail != null) IconButton(onClick = {
                 when {
                     selected != null -> select(null)
@@ -189,7 +191,7 @@ fun StorageScreen(refreshKey: Int, appsOpen: Boolean, setAppsOpen: (Boolean) -> 
 @Composable
 private fun VolumeCard(volume: VolumeSpace, title: String) {
     val fraction = (volume.used.toDouble() / volume.total).toFloat()
-    Card(Modifier.fillMaxWidth()) {
+    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
         Column(Modifier.padding(20.dp)) {
             Text(title, style = MaterialTheme.typography.titleLarge)
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -198,7 +200,9 @@ private fun VolumeCard(volume: VolumeSpace, title: String) {
                 else StorageRing(fraction, percent, stringResource(R.string.storage_used))
             }
             StatRow(stringResource(R.string.storage_available), formatUsage(volume.available))
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             StatRow(stringResource(R.string.storage_used), formatUsage(volume.used))
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             StatRow(stringResource(R.string.storage_capacity), formatUsage(volume.total))
         }
     }

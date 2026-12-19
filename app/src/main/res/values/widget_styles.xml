@@ -1,4 +1,10 @@
 <resources>
+    <style name="WidgetBrand">
+        <item name="android:layout_width">19dp</item><item name="android:layout_height">19dp</item>
+        <item name="android:layout_marginEnd">5dp</item>
+        <item name="android:src">@drawable/ic_dm_monochrome</item><item name="android:scaleType">fitCenter</item>
+        <item name="android:importantForAccessibility">no</item>
+    </style>
     <style name="WidgetPanel">
         <item name="android:layout_width">match_parent</item><item name="android:layout_height">match_parent</item>
         <item name="android:background">@drawable/widget_surface</item><item name="android:orientation">vertical</item>

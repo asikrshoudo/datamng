@@ -48,6 +48,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -106,6 +107,9 @@ private data class TvData(
 @Composable
 fun TvDashboard(refreshKey: Int) {
     val activity = LocalContext.current
+    val windowWidth = LocalConfiguration.current.screenWidthDp
+    val sidePadding = (windowWidth * 0.045f).coerceIn(16f, 48f).dp
+    val railWidth = (windowWidth * 0.21f).coerceIn(144f, 224f).dp
     val context = activity.applicationContext
     val capabilities = remember(context) { Capabilities(context) }
     val network = remember(context) { NetStatsRepository(context, capabilities) }
@@ -155,10 +159,10 @@ fun TvDashboard(refreshKey: Int) {
     MaterialTheme(colorScheme = TvColors) {
         Row(
             Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
-                .windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 48.dp, vertical = 28.dp),
-            horizontalArrangement = Arrangement.spacedBy(22.dp)
+                .windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = sidePadding, vertical = 24.dp),
+            horizontalArrangement = Arrangement.spacedBy(18.dp)
         ) {
-            Surface(Modifier.width(182.dp).fillMaxHeight(), shape = MaterialTheme.shapes.large) {
+            Surface(Modifier.width(railWidth).fillMaxHeight(), shape = MaterialTheme.shapes.large) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(Modifier.padding(bottom = 14.dp), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)) {

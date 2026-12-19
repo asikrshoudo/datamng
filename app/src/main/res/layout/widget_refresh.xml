@@ -1,5 +1,5 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="40dp" android:layout_height="40dp">
+    android:layout_width="38dp" android:layout_height="38dp">
     <ImageButton android:id="@+id/widget_refresh" android:layout_width="match_parent" android:layout_height="match_parent"
         android:background="@drawable/widget_refresh_surface" android:src="@drawable/ic_update"
         android:scaleType="centerInside" android:padding="9dp" android:tint="@color/widget_wifi_ink"

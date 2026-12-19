@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -54,17 +56,19 @@ internal fun StatRow(label: String, value: String) {
 internal fun UsageRows(usage: NetworkUsage) {
     val reported = usage.reported
     StatRow(stringResource(R.string.usage_wifi), formatUsage(usage.wifi?.total))
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     val mobile = if (usage.mobileIsDefaultSubscriptionOnly && usage.mobile != null) {
         R.string.usage_mobile_default
     } else R.string.usage_mobile
     StatRow(stringResource(mobile), formatUsage(usage.mobile?.total))
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     StatRow(stringResource(R.string.usage_download), formatUsage(reported?.download))
     StatRow(stringResource(R.string.usage_upload), formatUsage(reported?.upload))
 }
 
 @Composable
 internal fun StateCard(title: String, message: String, action: String? = null, onAction: () -> Unit = {}) {
-    Card(Modifier.fillMaxWidth()) {
+    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
         Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(title, style = MaterialTheme.typography.titleLarge)
             Text(message, style = MaterialTheme.typography.bodyMedium)

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -23,7 +24,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -43,6 +43,7 @@ import com.thekami.datamanager.data.NetStatsRepository
 import com.thekami.datamanager.data.NetworkUsage
 import com.thekami.datamanager.data.dailyRanges
 import com.thekami.datamanager.ui.StateCard
+import com.thekami.datamanager.ui.DashboardTopBar
 import com.thekami.datamanager.ui.ListMaxWidth
 import com.thekami.datamanager.ui.LoadingSkeleton
 import com.thekami.datamanager.ui.StatRow
@@ -94,8 +95,8 @@ fun HistoryScreen(refreshKey: Int, details: Boolean, showDetails: (Boolean) -> U
     val dateFormat = remember { DateFormat.getDateInstance(DateFormat.MEDIUM) }
     val overviewList = rememberLazyListState()
     val detailsList = rememberLazyListState()
-    Scaffold(topBar = { TopAppBar(
-        title = { Text(stringResource(if (details) R.string.history_day_details else R.string.nav_history)) },
+    Scaffold(topBar = { DashboardTopBar(
+        title = stringResource(if (details) R.string.history_day_details else R.string.nav_history),
         navigationIcon = {
             if (details) IconButton(onClick = { showDetails(false) }) {
                 Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.back))
@@ -122,14 +123,18 @@ fun HistoryScreen(refreshKey: Int, details: Boolean, showDetails: (Boolean) -> U
                 }
             } else {
                 item {
-                    Text(stringResource(R.string.history_daily), style = MaterialTheme.typography.titleLarge)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(days == 7, { days = 7 }, { Text(stringResource(R.string.usage_last_seven_days)) }, shape = RoundedCornerShape(14.dp))
-                        FilterChip(days == 30, { days = 30 }, { Text(stringResource(R.string.usage_last_thirty_days)) }, shape = RoundedCornerShape(14.dp))
-                    }
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Network.entries.forEach { choice ->
-                            FilterChip(network == choice, { network = choice }, { Text(stringResource(labelFor(choice))) })
+                    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+                        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                            Text(stringResource(R.string.history_daily), style = MaterialTheme.typography.titleLarge)
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                FilterChip(days == 7, { days = 7 }, { Text(stringResource(R.string.usage_last_seven_days)) }, shape = RoundedCornerShape(14.dp))
+                                FilterChip(days == 30, { days = 30 }, { Text(stringResource(R.string.usage_last_thirty_days)) }, shape = RoundedCornerShape(14.dp))
+                            }
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Network.entries.forEach { choice ->
+                                    FilterChip(network == choice, { network = choice }, { Text(stringResource(labelFor(choice))) })
+                                }
+                            }
                         }
                     }
                 }

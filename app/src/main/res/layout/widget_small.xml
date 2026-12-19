@@ -1,13 +1,16 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root" style="@style/WidgetPanel"
     android:orientation="horizontal" android:gravity="center_vertical"
-    android:paddingStart="10dp" android:paddingEnd="4dp">
+    android:paddingStart="8dp" android:paddingEnd="3dp">
     <LinearLayout style="@style/WidgetStorageText" android:layout_marginEnd="4dp">
-        <TextView android:id="@+id/widget_label" style="@style/WidgetLabel" android:text="@string/usage_today" />
+        <LinearLayout style="@style/WidgetRow">
+            <ImageView android:id="@+id/widget_brand" style="@style/WidgetBrand" android:layout_width="14dp"
+                android:layout_height="14dp" android:layout_marginEnd="2dp" />
+            <TextView android:id="@+id/widget_label" style="@style/WidgetLabel" android:layout_width="0dp"
+                android:layout_weight="1" android:text="@string/usage_today" />
+        </LinearLayout>
         <TextView android:id="@+id/widget_total" style="@style/WidgetValue"
-            android:textSize="20sp" android:text="@string/widget_no_value"
-            android:autoSizeTextType="uniform" android:autoSizeMinTextSize="12sp" android:autoSizeMaxTextSize="20sp"
-            android:autoSizeStepGranularity="1sp" />
+            android:textSize="16sp" android:text="@string/widget_no_value" />
     </LinearLayout>
     <include layout="@layout/widget_refresh" />
 </LinearLayout>

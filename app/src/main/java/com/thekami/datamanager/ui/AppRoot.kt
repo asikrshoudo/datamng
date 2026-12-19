@@ -5,6 +5,8 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -47,6 +49,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.thekami.datamanager.R
+import com.thekami.datamanager.MainActivity
 import com.thekami.datamanager.data.UpdateChecker
 import com.thekami.datamanager.data.Distribution
 import com.thekami.datamanager.data.UpdateResult
@@ -87,7 +90,7 @@ internal sealed interface AppSamples {
 }
 
 @Composable
-fun AppRoot(refreshKey: Int) {
+fun AppRoot(refreshKey: Int, widgetAction: String? = null, onWidgetActionHandled: () -> Unit = {}) {
     val context = LocalContext.current
     var showSettings by rememberSaveable { mutableStateOf(false) }
     var revealOrigin by remember { mutableStateOf<Offset?>(null) }
@@ -100,6 +103,22 @@ fun AppRoot(refreshKey: Int) {
     var selectedStorageApp by rememberSaveable { mutableStateOf<String?>(null) }
     var storageDetail by rememberSaveable { mutableStateOf<String?>(null) }
     var historyDetails by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(widgetAction) {
+        if (widgetAction == null) return@LaunchedEffect
+        destination = when (widgetAction) {
+            MainActivity.WIDGET_HISTORY -> Destination.HISTORY
+            MainActivity.WIDGET_STORAGE -> Destination.STORAGE
+            else -> Destination.OVERVIEW
+        }
+        showSettings = false
+        revealOrigin = null
+        selectedUid = null
+        historyDetails = false
+        storageApps = false
+        storageDetail = null
+        selectedStorageApp = null
+        onWidgetActionHandled()
+    }
     val destinationState = rememberSaveableStateHolder()
     var githubUpdate by remember { mutableStateOf<UpdateResult?>(null) }
     var lastGitHubCheckAt by remember { mutableStateOf<Long?>(null) }
@@ -214,8 +233,8 @@ fun AppRoot(refreshKey: Int) {
                         AnimatedContent(targetState = destination, modifier = Modifier.fillMaxSize(),
                             transitionSpec = {
                                 val direction = if (targetState.ordinal > initialState.ordinal) endDirection else -endDirection
-                                slideInHorizontally(tween(250)) { it * direction } togetherWith
-                                    slideOutHorizontally(tween(250)) { -it * direction }
+                                (slideInHorizontally(tween(260)) { (it / 4) * direction } + fadeIn(tween(220))) togetherWith
+                                    (slideOutHorizontally(tween(220)) { -(it / 4) * direction } + fadeOut(tween(180)))
                             }, label = "dashboard destination") { screen ->
                             destinationState.SaveableStateProvider(screen.name) {
                                 when (screen) {

@@ -30,7 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -55,6 +55,7 @@ import com.thekami.datamanager.data.AppUsage
 import com.thekami.datamanager.data.InstalledApp
 import com.thekami.datamanager.data.UsagePeriod
 import com.thekami.datamanager.ui.StateCard
+import com.thekami.datamanager.ui.DashboardTopBar
 import com.thekami.datamanager.ui.UsageAccessCard
 import com.thekami.datamanager.ui.UsageRows
 import com.thekami.datamanager.ui.formatUsage
@@ -86,8 +87,8 @@ internal fun AppsScreen(period: UsagePeriod, selectPeriod: (UsagePeriod) -> Unit
             .thenBy { if (sort == Sort.LEAST) sort.bytes(it) ?: 0L else -(sort.bytes(it) ?: 0L) })
     }
     Scaffold(topBar = {
-        TopAppBar(
-            title = { Text(stringResource(if (selectedUid == null) R.string.nav_apps else R.string.app_details)) },
+        DashboardTopBar(
+            title = stringResource(if (selectedUid == null) R.string.nav_apps else R.string.app_details),
             navigationIcon = {
                 if (selectedUid != null) IconButton(onClick = { selectApp(null) }) {
                     Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.back))
@@ -107,8 +108,8 @@ internal fun AppsScreen(period: UsagePeriod, selectPeriod: (UsagePeriod) -> Unit
         ) {
             if (state != AppSamples.NeedsAccess) item { PeriodPicker(period, selectPeriod) }
             if (!compactDetail && state != AppSamples.NeedsAccess) item {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(stringResource(R.string.installed_apps), style = MaterialTheme.typography.titleLarge)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(stringResource(R.string.installed_apps), Modifier.padding(vertical = 12.dp), style = MaterialTheme.typography.titleLarge)
                     SortPicker(sort) { sort = it }
                 }
             }
@@ -135,7 +136,8 @@ internal fun AppsScreen(period: UsagePeriod, selectPeriod: (UsagePeriod) -> Unit
                                 colors = androidx.compose.material3.ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
                                 leadingContent = { AppIcon(entry.apps.first()) },
                                 headlineContent = { Text(entry.label) },
-                                trailingContent = { Text(formatUsage(sort.bytes(entry))) }
+                                trailingContent = { Text(formatUsage(sort.bytes(entry)), style = MaterialTheme.typography.titleSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant) }
                             )
                         }
                     }
@@ -176,11 +178,13 @@ private fun SortPicker(sort: Sort, select: (Sort) -> Unit) {
 
 @Composable
 private fun AppDetails(app: AppUsage) {
-    Card(Modifier.fillMaxWidth()) {
+    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            app.apps.forEach { AppIcon(it) }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                app.apps.forEach { AppIcon(it) }
+            }
             Text(app.label, style = MaterialTheme.typography.titleLarge)
-            Text(formatUsage(app.usage.reported?.total), style = MaterialTheme.typography.displaySmall)
+            Text(formatUsage(app.usage.reported?.total), style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.primary)
             Text(stringResource(if (app.usage.isComplete) R.string.usage_total else R.string.usage_reported),
                 style = MaterialTheme.typography.bodyMedium)
             UsageRows(app.usage)

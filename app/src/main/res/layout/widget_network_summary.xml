@@ -1,11 +1,11 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" style="@style/WidgetRow"
-    android:paddingTop="3dp">
-    <LinearLayout style="@style/WidgetNetworkChip" android:background="@drawable/widget_wifi_surface" android:layout_marginEnd="3dp">
-        <TextView style="@style/WidgetLabel" android:textColor="@color/widget_wifi_ink" android:text="@string/usage_wifi" />
+    android:paddingTop="5dp">
+    <LinearLayout android:id="@+id/widget_wifi_panel" style="@style/WidgetNetworkChip" android:background="@drawable/widget_wifi_surface" android:layout_marginEnd="4dp">
+        <TextView android:id="@+id/widget_wifi_label" style="@style/WidgetLabel" android:textColor="@color/widget_wifi_ink" android:text="@string/usage_wifi" />
         <TextView android:id="@+id/widget_wifi" style="@style/WidgetValue" android:textColor="@color/widget_wifi_ink"
             android:textSize="13sp" android:text="@string/widget_no_value" />
     </LinearLayout>
-    <LinearLayout style="@style/WidgetNetworkChip" android:background="@drawable/widget_mobile_surface" android:layout_marginStart="3dp">
+    <LinearLayout android:id="@+id/widget_mobile_panel" style="@style/WidgetNetworkChip" android:background="@drawable/widget_wifi_surface" android:layout_marginStart="4dp">
         <TextView android:id="@+id/widget_mobile_label" style="@style/WidgetLabel" android:textColor="@color/widget_mobile_ink" android:text="@string/usage_mobile" />
         <TextView android:id="@+id/widget_mobile" style="@style/WidgetValue" android:textColor="@color/widget_mobile_ink"
             android:textSize="13sp" android:text="@string/widget_no_value" />

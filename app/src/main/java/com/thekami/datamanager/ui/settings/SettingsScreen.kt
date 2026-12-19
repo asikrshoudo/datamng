@@ -14,6 +14,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -26,8 +27,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -53,12 +55,16 @@ import com.thekami.datamanager.data.UpdateResult
 import com.thekami.datamanager.openLink
 import com.thekami.datamanager.openPlayListing
 import com.thekami.datamanager.ui.DataManagerMark
+import com.thekami.datamanager.ui.DashboardTopBar
 import com.thekami.datamanager.ui.ListMaxWidth
 import com.thekami.datamanager.ui.theme.AppFont
 import com.thekami.datamanager.ui.theme.AppTheme
 import com.thekami.datamanager.ui.theme.LocalAppearance
 import com.thekami.datamanager.ui.theme.LocalChangeAppearance
 import com.thekami.datamanager.widget.WidgetPreferences
+import com.thekami.datamanager.widget.WidgetPalette
+import com.thekami.datamanager.widget.WidgetSize
+import com.thekami.datamanager.widget.UsageWidget
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -70,15 +76,28 @@ internal fun SettingsScreen(refreshKey: Int, playUpdate: Boolean?, githubUpdate:
     val context = LocalContext.current
     val distribution = remember(context) { Distribution.detect(context) }
     var showWidgets by rememberSaveable { mutableStateOf(false) }
+    var widgetId by rememberSaveable { mutableStateOf<Int?>(null) }
+    val widgetRevision by UsageWidget.changes.collectAsState()
+    val activeWidgets = remember(context, refreshKey, widgetRevision) { UsageWidget.activeWidgets(context) }
+    val widgetsVisible = showWidgets && activeWidgets.isNotEmpty()
+    val currentWidget = widgetId?.let(activeWidgets::get)
     val overviewScroll = rememberScrollState()
     val widgetScroll = rememberScrollState()
-    BackHandler(enabled = showWidgets) { showWidgets = false }
+    val widgetDetailScroll = androidx.compose.runtime.key(widgetId) { rememberScrollState() }
+    fun backFromWidgets() {
+        if (currentWidget != null) widgetId = null else showWidgets = false
+    }
+    BackHandler(enabled = widgetsVisible) { backFromWidgets() }
+    LaunchedEffect(activeWidgets) {
+        if (widgetId?.let { it !in activeWidgets } == true) widgetId = null
+        if (activeWidgets.isEmpty()) showWidgets = false
+    }
 
     Scaffold(topBar = {
-        TopAppBar(
-            title = { Text(stringResource(if (showWidgets) R.string.settings_widgets else R.string.settings)) },
+        DashboardTopBar(
+            title = stringResource(currentWidget?.label ?: if (widgetsVisible) R.string.settings_widgets else R.string.settings),
             navigationIcon = {
-                IconButton(onClick = { if (showWidgets) showWidgets = false else onBack() }) {
+                IconButton(onClick = { if (widgetsVisible) backFromWidgets() else onBack() }) {
                     Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.back))
                 }
             }
@@ -86,16 +105,30 @@ internal fun SettingsScreen(refreshKey: Int, playUpdate: Boolean?, githubUpdate:
     }) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).wrapContentWidth().widthIn(max = ListMaxWidth)
-                .fillMaxWidth().verticalScroll(if (showWidgets) widgetScroll else overviewScroll)
+                .fillMaxWidth().verticalScroll(when {
+                    currentWidget != null -> widgetDetailScroll
+                    widgetsVisible -> widgetScroll
+                    else -> overviewScroll
+                })
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
-            if (showWidgets) {
-                LargeWidgetSettings(refreshKey)
+            if (widgetsVisible) {
+                val editingId = widgetId
+                if (editingId != null && currentWidget != null) {
+                    InstanceWidgetSettings(editingId, currentWidget, refreshKey)
+                } else SettingsGroup(R.string.widget_active_instances) {
+                    activeWidgets.entries.sortedWith(compareBy({ it.value.ordinal }, { it.key })).forEachIndexed { index, entry ->
+                        if (index > 0) SettingsDivider()
+                        val label = stringResource(entry.value.label)
+                        SettingsRow(stringResource(R.string.widget_instance, label, entry.key), icon = R.drawable.ic_dashboard,
+                            chevron = true) { widgetId = entry.key }
+                    }
+                }
             } else {
                 UpdateSettings(distribution, playUpdate, githubUpdate, onGitHubUpdate, onShowReleaseNotes)
                 AppearanceSettings()
-                SettingsGroup(R.string.settings_home_screen) {
+                if (activeWidgets.isNotEmpty()) SettingsGroup(R.string.settings_home_screen) {
                     SettingsRow(stringResource(R.string.settings_widgets), stringResource(R.string.settings_widgets_note),
                         R.drawable.ic_dashboard, chevron = true) { showWidgets = true }
                 }
@@ -237,25 +270,37 @@ private fun CommunityLinks() {
 }
 
 @Composable
-private fun LargeWidgetSettings(refreshKey: Int) {
+private fun InstanceWidgetSettings(id: Int, size: WidgetSize, refreshKey: Int) {
     val context = LocalContext.current.applicationContext
-    var preferences by remember(context) { mutableStateOf(WidgetPreferences.load(context)) }
-    val sdAvailable by produceState(false, context, refreshKey) {
-        value = withContext(Dispatchers.IO) {
+    var preferences by remember(context, id) { mutableStateOf(WidgetPreferences.load(context, id)) }
+    val sdAvailable by produceState(false, context, refreshKey, size) {
+        if (size == WidgetSize.LARGE) value = withContext(Dispatchers.IO) {
             runCatching { StorageRepository(context).removableSpace().isNotEmpty() }.getOrDefault(false)
         }
     }
     fun update(next: WidgetPreferences) {
         preferences = next
-        next.save(context)
+        next.save(context, id)
     }
-    Text(stringResource(R.string.widget_picker_tip), style = MaterialTheme.typography.bodyMedium)
-    SettingsGroup(R.string.widget_settings_title) {
+    SettingsGroup(R.string.appearance) {
+        if (android.os.Build.VERSION.SDK_INT >= 31) {
+            AppearancePicker(R.string.widget_color, preferences.palette, WidgetPalette.entries, { it.label }) {
+                update(preferences.copy(palette = it))
+            }
+            SettingsDivider()
+        }
+        SettingsToggle(R.string.widget_branded_icon, preferences.brandedIcon) { update(preferences.copy(brandedIcon = it)) }
+        SettingsDivider()
+        SettingsToggle(R.string.widget_larger_text, preferences.largeText) { update(preferences.copy(largeText = it)) }
+        SettingsDivider()
+        SettingsToggle(R.string.widget_bold_text, preferences.boldText) { update(preferences.copy(boldText = it)) }
+    }
+    if (size == WidgetSize.LARGE) SettingsGroup(R.string.widget_settings_title) {
         SettingsToggle(R.string.widget_settings_chart, preferences.chart) { update(preferences.copy(chart = it)) }
         SettingsDivider()
         SettingsToggle(R.string.widget_settings_storage, preferences.storage) { update(preferences.copy(storage = it)) }
     }
-    if (preferences.storage) SettingsGroup(R.string.settings_storage_rows) {
+    if (size == WidgetSize.LARGE && preferences.storage) SettingsGroup(R.string.settings_storage_rows) {
         SettingsToggle(R.string.widget_settings_internal, preferences.internal) { update(preferences.copy(internal = it)) }
         if (sdAvailable) {
             SettingsDivider()
@@ -307,7 +352,7 @@ private fun SettingsGroup(label: Int, content: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(stringResource(label), Modifier.padding(start = 12.dp).semantics { heading() },
             color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
-        Card(Modifier.fillMaxWidth()) { content() }
+        Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) { content() }
     }
 }
 
