@@ -4,6 +4,8 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -57,6 +59,9 @@ import com.thekami.datamanager.ui.ListMaxWidth
 import com.thekami.datamanager.ui.LoadingSkeleton
 import com.thekami.datamanager.data.AppSpace
 import com.thekami.datamanager.data.Capabilities
+import com.thekami.datamanager.data.FolderStorageRepository
+import com.thekami.datamanager.data.FolderStorage
+import com.thekami.datamanager.data.measuredStorageTotal
 import com.thekami.datamanager.data.SharedMedia
 import com.thekami.datamanager.data.StorageRepository
 import com.thekami.datamanager.data.VolumeSpace
@@ -97,13 +102,13 @@ fun StorageScreen(refreshKey: Int, appsOpen: Boolean, setAppsOpen: (Boolean) -> 
         }
     }
     val snapshot = spaces
-    val listedApps = remember(apps) { apps?.sumOf { it.apps.size } }
+    val appBytes = remember(apps) { apps?.let { measuredStorageTotal(it.map(AppSpace::total)) } }
     val volume = if (detail == "internal") snapshot?.internal else snapshot?.removable?.find { it.id == detail }
     val title = when {
         selected != null -> R.string.app_details
         appsOpen -> R.string.storage_apps
         detail == "internal" -> R.string.storage_internal
-        detail == "media" -> R.string.storage_categories
+        detail == "media" -> R.string.storage_files
         detail != null -> R.string.storage_removable
         else -> R.string.nav_storage
     }
@@ -121,7 +126,7 @@ fun StorageScreen(refreshKey: Int, appsOpen: Boolean, setAppsOpen: (Boolean) -> 
         })
     }) { padding ->
         if (!appsOpen && detail == null) {
-            StorageHome(snapshot, listedApps, Modifier.padding(padding),
+            StorageHome(snapshot, appBytes, Modifier.padding(padding),
                 openDetail = { openDetail(it) }, openApps = { setAppsOpen(true) })
         } else key(detail, selected) { LazyColumn(
             Modifier.fillMaxSize().padding(padding).wrapContentWidth()
@@ -177,8 +182,13 @@ fun StorageScreen(refreshKey: Int, appsOpen: Boolean, setAppsOpen: (Boolean) -> 
             } else {
                 item {
                     when {
+                        detail == "media" -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            if (snapshot == null) LoadingSkeleton(rows = 2, chart = true)
+                            else MediaCard(snapshot.media)
+                            if (Build.VERSION.SDK_INT >= 26 && !allowed) UsageAccessCard()
+                            FolderStorageCard(refreshKey)
+                        }
                         snapshot == null -> LoadingSkeleton(rows = 2, chart = true)
-                        detail == "media" -> MediaCard(snapshot.media)
                         volume != null -> VolumeCard(volume, volume.name ?: stringResource(R.string.storage_internal))
                         else -> StateCard(stringResource(title), stringResource(R.string.usage_unavailable),
                             stringResource(R.string.retry)) { retry++ }
@@ -187,6 +197,57 @@ fun StorageScreen(refreshKey: Int, appsOpen: Boolean, setAppsOpen: (Boolean) -> 
             }
         } }
     }
+}
+
+@Composable
+private fun FolderStorageCard(refreshKey: Int) {
+    val context = LocalContext.current
+    val repository = remember(context) { FolderStorageRepository(context.applicationContext) }
+    var folder by remember(repository) { mutableStateOf(repository.current()) }
+    var pickFailed by remember { mutableStateOf(false) }
+    var retry by remember { mutableIntStateOf(0) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        result.data?.data?.let { uri ->
+            pickFailed = !repository.select(uri)
+            if (!pickFailed) {
+                folder = uri
+                retry++
+            }
+        }
+    }
+    val current = folder
+    val measurement by key(current, refreshKey, retry) { produceState<FolderScan>(FolderScan.Loading) {
+        if (current != null) value = FolderScan.Done(withContext(Dispatchers.IO) { repository.measure(current) })
+    } }
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(stringResource(R.string.storage_selected_folder), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.storage_selected_folder_note), style = MaterialTheme.typography.bodyMedium)
+            val result = measurement
+            if (current != null) when (result) {
+                FolderScan.Loading -> LoadingSkeleton(rows = 1)
+                is FolderScan.Done -> {
+                    StatRow(stringResource(R.string.storage_documents), formatUsage(result.space?.documents))
+                    StatRow(stringResource(R.string.storage_other), formatUsage(result.space?.other))
+                    if (result.space == null) TextButton(onClick = { retry++ }) { Text(stringResource(R.string.retry)) }
+                }
+            }
+            if (pickFailed) Text(stringResource(R.string.storage_folder_access_error))
+            TextButton(onClick = {
+                pickFailed = runCatching {
+                    picker.launch(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).putExtra(Intent.EXTRA_LOCAL_ONLY, true))
+                }.isFailure
+            }) { Text(stringResource(R.string.storage_choose_folder)) }
+            if (current != null) TextButton(onClick = { repository.clear(); folder = null; pickFailed = false }) {
+                Text(stringResource(R.string.storage_disconnect_folder))
+            }
+        }
+    }
+}
+
+private sealed interface FolderScan {
+    data object Loading : FolderScan
+    data class Done(val space: FolderStorage?) : FolderScan
 }
 
 @Composable

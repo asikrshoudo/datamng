@@ -59,6 +59,14 @@
     <string name="storage_capacity">Capacity</string>
     <string name="storage_partition_note">Shows Android’s data partition. System and reserved partitions are not included.</string>
     <string name="storage_apps">App storage</string>
+    <string name="storage_measured_apps">Measured apps</string>
+    <string name="storage_files">Files and media</string>
+    <string name="storage_category_size">%1$s: %2$s</string>
+    <string name="storage_selected_folder">Folder storage</string>
+    <string name="storage_selected_folder_note">Choose a folder to measure documents and other non-media files in that folder only.</string>
+    <string name="storage_choose_folder">Choose folder</string>
+    <string name="storage_disconnect_folder">Remove folder access</string>
+    <string name="storage_folder_access_error">Could not open or access the folder.</string>
     <string name="storage_apps_note">See the code, data, and cache sizes reported for launcher-visible apps.</string>
     <string name="storage_open_apps">View apps</string>
     <string name="storage_android_eight">Android only provides this measurement on Android 8 and later.</string>

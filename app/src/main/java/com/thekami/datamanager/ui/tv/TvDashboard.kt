@@ -8,6 +8,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -137,7 +139,9 @@ fun TvDashboard(refreshKey: Int) {
                     page == Page.STORAGE -> TvData(volumes = listOfNotNull(storage.internalSpace()) + storage.removableSpace())
                     !allowed -> TvData()
                     page == Page.OVERVIEW -> TvData(usage = network.usage(period))
-                    page == Page.APPS -> TvData(apps = apps.usage(period)?.sortedByDescending { it.usage.tvTotal(cellular) ?: -1L })
+                    page == Page.APPS -> TvData(apps = apps.usage(period)?.mapNotNull { entry ->
+                        entry.usage.tvTotal(cellular)?.let { entry to it }
+                    }?.sortedByDescending { it.second }?.map { it.first })
                     else -> TvData(history = dailyRanges(7, System.currentTimeMillis()).map {
                         ensureActive()
                         it.start to network.usage(it)
@@ -167,7 +171,7 @@ fun TvDashboard(refreshKey: Int) {
             horizontalArrangement = Arrangement.spacedBy(18.dp)
         ) {
             Surface(Modifier.width(railWidth).fillMaxHeight(), shape = MaterialTheme.shapes.large) {
-            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(Modifier.padding(bottom = 14.dp), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Image(painterResource(R.drawable.ic_launcher), null, Modifier.size(28.dp))

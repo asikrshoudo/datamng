@@ -83,8 +83,9 @@ internal fun AppsScreen(period: UsagePeriod, selectPeriod: (UsagePeriod) -> Unit
     val listState = rememberLazyListState()
     val detailState = rememberLazyListState()
     val sorted = remember(ready, sort) {
-        ready?.apps.orEmpty().sortedWith(compareBy<AppUsage> { sort.bytes(it) == null }
-            .thenBy { if (sort == Sort.LEAST) sort.bytes(it) ?: 0L else -(sort.bytes(it) ?: 0L) })
+        val measured = ready?.apps.orEmpty().mapNotNull { app -> sort.bytes(app)?.let { app to it } }
+        (if (sort == Sort.LEAST) measured.sortedBy { it.second } else measured.sortedByDescending { it.second })
+            .map { it.first }
     }
     Scaffold(topBar = {
         DashboardTopBar(
@@ -113,7 +114,7 @@ internal fun AppsScreen(period: UsagePeriod, selectPeriod: (UsagePeriod) -> Unit
                     SortPicker(sort) { sort = it }
                 }
             }
-            when (val current = state) {
+            when (state) {
                 AppSamples.Loading -> item { LoadingSkeleton(rows = 4) }
                 AppSamples.NeedsAccess -> item { UsageAccessCard() }
                 AppSamples.Unavailable -> item {
@@ -125,8 +126,9 @@ internal fun AppsScreen(period: UsagePeriod, selectPeriod: (UsagePeriod) -> Unit
                         if (app == null) StateCard(stringResource(R.string.no_app_found), stringResource(R.string.app_visibility_note))
                         else AppDetails(app)
                     }
-                } else if (current.apps.isEmpty()) {
-                    item { StateCard(stringResource(R.string.no_app_found), stringResource(R.string.app_visibility_note)) }
+                } else if (sorted.isEmpty()) {
+                    item { StateCard(stringResource(R.string.no_usage_title), stringResource(R.string.no_app_usage),
+                        stringResource(R.string.retry), retry) }
                 } else {
                     items(sorted, key = { it.uid }) { entry ->
                         Card(onClick = { selectApp(entry.uid) }, modifier = Modifier.fillMaxWidth(),

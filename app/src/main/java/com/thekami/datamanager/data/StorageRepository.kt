@@ -9,6 +9,8 @@ import android.os.StatFs
 import android.os.storage.StorageManager
 import androidx.annotation.RequiresApi
 import java.io.File
+import kotlinx.coroutines.ensureActive
+import kotlin.coroutines.coroutineContext
 
 internal data class VolumeSpace(val name: String?, val total: Long, val available: Long, val id: String = "internal") {
     val used: Long get() = total - available
@@ -58,10 +60,11 @@ internal class StorageRepository(private val context: Context) {
     }.getOrNull()
 
     @RequiresApi(Build.VERSION_CODES.O)
-    fun appSpace(): List<AppSpace> {
+    suspend fun appSpace(): List<AppSpace> {
         val stats = context.getSystemService(StorageStatsManager::class.java)
         return installedLauncherApps(context).groupBy { it.info.storageUuid to it.info.uid }
             .map { (identity, apps) ->
+                coroutineContext.ensureActive()
                 val (volume, uid) = identity
                 val info = runCatching { stats?.queryStatsForUid(volume, uid) }.getOrNull()
                 AppSpace("$volume:$uid", apps, info?.appBytes?.takeIf { it >= 0 },

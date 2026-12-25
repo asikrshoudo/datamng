@@ -40,6 +40,8 @@ Widget CI tests cover size policy and gaps in measured history. They do not rend
 
 For localization and startup, cold-launch on Android 7–11 and Android 12+ and confirm the branded splash exits without delaying navigation. Switch the device language to Japanese, Russian, and an unsupported language (with no supported secondary preference). Check the app, launcher widgets, and What’s new for locale selection and clipped labels. With an SD card or USB drive attached, verify its capacity bar appears below internal storage and opens that drive’s details.
 
+For Storage, compare the App storage card with the sum of measured rows, including zero and excluding unavailable values. Check Photos/Images, Videos and Audio with and without Usage Access. Select a small local folder containing a document, a media file and a ZIP; only the document and ZIP should count in the folder section. Check nested folders, cancellation, revoked access, and Remove folder access. On phone and tablet, check each Apps sort for no unavailable rows and a usable empty state. On TV, use the D-pad in a short viewport or with large text and reach every rail item; the TV Storage screen continues to present volume stats.
+
 ## Play-managed translations
 
 Maintain English source strings and plurals in [`res/values/strings.xml`](../app/src/main/res/values/strings.xml), with positional placeholders for variable content. What’s new references regular string resources so its entries are available to string translation tools. The existing Japanese and Russian resources stay in the project; don’t add local translations for the languages managed by Play Console. Unavailable translations fall back to the default resources. Data Manager does not translate text at runtime.

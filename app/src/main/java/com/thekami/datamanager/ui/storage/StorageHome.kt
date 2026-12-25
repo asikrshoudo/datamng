@@ -28,7 +28,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.Color
@@ -40,7 +39,7 @@ import com.thekami.datamanager.ui.formatUsage
 @Composable
 internal fun StorageHome(
     snapshot: Spaces?,
-    listedApps: Int?,
+    appBytes: Long?,
     modifier: Modifier = Modifier,
     openDetail: (String) -> Unit,
     openApps: () -> Unit
@@ -66,11 +65,11 @@ internal fun StorageHome(
                 if (wide) {
                     Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
                         drives(Modifier.weight(1f))
-                        StorageTiles(listedApps, snapshot, openApps, { openDetail("media") }, Modifier.weight(1f))
+                        StorageTiles(appBytes, snapshot, openApps, { openDetail("media") }, Modifier.weight(1f))
                     }
                 } else {
                     drives(Modifier.fillMaxWidth())
-                    StorageTiles(listedApps, snapshot, openApps, { openDetail("media") }, Modifier.fillMaxWidth())
+                    StorageTiles(appBytes, snapshot, openApps, { openDetail("media") }, Modifier.fillMaxWidth())
                 }
             }
         }
@@ -108,19 +107,26 @@ private fun VolumeOverviewCard(volume: VolumeSpace?, title: String, @DrawableRes
 }
 
 @Composable
-private fun StorageTiles(listedApps: Int?, snapshot: Spaces?, openApps: () -> Unit, openMedia: () -> Unit, modifier: Modifier) {
+private fun StorageTiles(appBytes: Long?, snapshot: Spaces?, openApps: () -> Unit, openMedia: () -> Unit, modifier: Modifier) {
     Row(modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        StorageTile(R.string.storage_apps, R.drawable.ic_android_head,
-            listedApps?.let { pluralStringResource(R.plurals.storage_listed_apps, it, it) },
-            Modifier.weight(1f).fillMaxHeight(), openApps)
-        StorageTile(R.string.storage_categories, R.drawable.ic_media_storage,
-            snapshot?.media?.let { formatUsage(it.images + it.videos + it.audio) },
-            Modifier.weight(1f).fillMaxHeight(), openMedia)
+        StorageTile(R.string.storage_apps, R.drawable.ic_android_head, Modifier.weight(1f).fillMaxHeight(), openApps) {
+            Text(formatUsage(appBytes), style = MaterialTheme.typography.titleMedium)
+            if (appBytes != null) Text(stringResource(R.string.storage_measured_apps), style = MaterialTheme.typography.bodyMedium)
+        }
+        StorageTile(R.string.storage_files, R.drawable.ic_media_storage, Modifier.weight(1f).fillMaxHeight(), openMedia) {
+            val media = snapshot?.media
+            listOf(R.string.storage_images to media?.images, R.string.storage_videos to media?.videos,
+                R.string.storage_audio to media?.audio).forEach { (label, bytes) ->
+                Text(stringResource(R.string.storage_category_size, stringResource(label), formatUsage(bytes)),
+                    style = MaterialTheme.typography.bodyMedium)
+            }
+        }
     }
 }
 
 @Composable
-private fun StorageTile(title: Int, @DrawableRes icon: Int, value: String?, modifier: Modifier, onOpen: () -> Unit) {
+private fun StorageTile(title: Int, @DrawableRes icon: Int, modifier: Modifier, onOpen: () -> Unit,
+    content: @Composable () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Card(onClick = onOpen, modifier = modifier, shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerHigh)) {
@@ -132,7 +138,7 @@ private fun StorageTile(title: Int, @DrawableRes icon: Int, value: String?, modi
                 StorageArrow()
             }
             Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
-            if (value != null) Text(value, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+            content()
         }
     }
 }
